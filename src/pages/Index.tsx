@@ -49,7 +49,7 @@ const Index = () => {
       description="Join hackathons, bootcamps, and workshops. Build skills, win prizes, and connect with the tech community across Africa and beyond."
     />
     {/* Hero */}
-    <section className="relative min-h-dvh flex items-center overflow-hidden dark">
+    <section className="relative min-h-[82dvh] sm:min-h-dvh flex items-center overflow-hidden dark">
       <picture>
         <source srcSet="/hero-bg.webp" type="image/webp" />
         <img
@@ -64,27 +64,27 @@ const Index = () => {
           decoding="async"
         />
       </picture>
-      <div className="absolute inset-0 bg-gradient-to-b from-[hsl(222,47%,6%)/0.82] via-[hsl(222,47%,6%)/0.72] to-[hsl(222,47%,6%)]" />
-      <div className="container mx-auto px-4 relative z-10 pt-20 pb-16 sm:pt-24 sm:pb-20">
+      <div className="absolute inset-0 bg-gradient-to-b from-[hsl(222,47%,6%)/0.85] via-[hsl(222,47%,6%)/0.75] to-[hsl(222,47%,6%)]" />
+      <div className="container mx-auto px-4 relative z-10 pt-20 pb-12 sm:pt-24 sm:pb-20">
         <div className="max-w-3xl">
-          <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-semibold bg-primary/20 text-primary mb-6">
+          <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-primary/20 text-primary mb-5 sm:mb-6">
             <Sparkles size={14} /> Applications Open for 2026 Programs
           </span>
-          <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-heading font-bold leading-[1.1]">
+          <h1 className="text-[2.25rem] sm:text-5xl md:text-6xl lg:text-7xl font-heading font-bold leading-[1.08] tracking-tight">
             <span className="text-foreground">Build the Future</span>
             <br />
             <span className="text-gradient">with TechBridge</span>
           </h1>
-          <p className="mt-6 text-lg md:text-xl text-foreground/85 max-w-xl leading-relaxed animate-fade-in" style={{ animationDelay: "0.2s" }}>
+          <p className="mt-4 sm:mt-6 text-base sm:text-lg md:text-xl text-foreground/85 max-w-xl leading-relaxed animate-fade-in" style={{ animationDelay: "0.2s" }}>
             Join hackathons, bootcamps, and innovation programs that transform aspiring developers into industry-ready professionals.
           </p>
-          <div className="flex flex-wrap gap-4 mt-8 animate-fade-in" style={{ animationDelay: "0.3s" }}>
-            <Button asChild size="lg" className="bg-gradient-primary text-primary-foreground hover:opacity-90 gap-2 text-base px-8">
+          <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 mt-7 sm:mt-8 animate-fade-in" style={{ animationDelay: "0.3s" }}>
+            <Button asChild size="lg" className="w-full sm:w-auto h-12 bg-gradient-primary text-primary-foreground hover:opacity-90 gap-2 text-base px-8">
               <Link to="/events">
                 Join a Hackathon <ArrowRight size={18} />
               </Link>
             </Button>
-            <Button asChild size="lg" variant="outline" className="border-border text-foreground hover:bg-muted gap-2 text-base">
+            <Button asChild size="lg" variant="outline" className="w-full sm:w-auto h-12 border-border text-foreground hover:bg-muted gap-2 text-base">
               <Link to="/programs">
                 Explore Programs <ChevronRight size={18} />
               </Link>
@@ -95,14 +95,17 @@ const Index = () => {
     </section>
 
     {/* Stats */}
-    <section className="py-16 bg-gradient-card border-y border-border/50">
+    <section className="py-10 sm:py-16 bg-gradient-card border-y border-border/50">
       <div className="container mx-auto px-4">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-8">
           {stats.map((s) => (
-            <div key={s.label} className="text-center animate-count-up">
-              <s.icon className="mx-auto mb-3 text-primary" size={28} aria-hidden />
-              <div className="text-3xl md:text-4xl font-heading font-bold text-foreground">{s.value}</div>
-              <div className="text-sm text-muted-foreground mt-1">{s.label}</div>
+            <div
+              key={s.label}
+              className="text-center animate-count-up rounded-2xl bg-card/70 sm:bg-transparent border border-border/50 sm:border-0 p-4 sm:p-0 shadow-sm sm:shadow-none"
+            >
+              <s.icon className="mx-auto mb-2 sm:mb-3 text-primary" size={24} aria-hidden />
+              <div className="text-2xl sm:text-3xl md:text-4xl font-heading font-bold text-foreground">{s.value}</div>
+              <div className="text-xs sm:text-sm text-muted-foreground mt-0.5 sm:mt-1">{s.label}</div>
             </div>
           ))}
         </div>
@@ -110,7 +113,7 @@ const Index = () => {
     </section>
 
     {/* Upcoming Events */}
-    <section className="py-20">
+    <section className="py-12 sm:py-20">
       <div className="container mx-auto px-4">
         <SectionHeading badge="Upcoming" title="Featured Events" description="Don't miss out on our next big opportunity to learn, build, and grow." />
         {events.length === 0 ? (
@@ -149,10 +152,10 @@ const Index = () => {
     </section>
 
     {/* What We Do */}
-    <section className="py-20 bg-gradient-card border-y border-border/50">
+    <section className="py-12 sm:py-20 bg-gradient-card border-y border-border/50">
       <div className="container mx-auto px-4">
         <SectionHeading badge="What We Do" title="Empowering the Next Generation" description="From hackathons to internships, we provide the platform for tech talent to thrive." />
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
           {[
             { icon: Zap, title: "Hackathons", desc: "48-hour innovation sprints where teams build real products solving real problems." },
             { icon: Code, title: "Bootcamps", desc: "Intensive training programs in full-stack development, AI, and cloud computing." },
@@ -178,10 +181,10 @@ const Index = () => {
     <LatestBlogCarousel />
 
     {/* Testimonials */}
-    <section className="py-20">
+    <section className="py-12 sm:py-20">
       <div className="container mx-auto px-4">
         <SectionHeading badge="Testimonials" title="Voices from the Community" description="Hear from the builders and innovators who transformed their careers with TechBridge." />
-        <div className="grid md:grid-cols-3 gap-6">
+        <div className="grid md:grid-cols-3 gap-4 sm:gap-6">
           {testimonials.map((t) => (
             <Card key={t.name} className="shadow-card border-border/50 bg-card">
               <CardContent className="p-6">
@@ -208,12 +211,12 @@ const Index = () => {
     </section>
 
     {/* Sponsors */}
-    <section className="py-16 bg-gradient-card border-y border-border/50">
+    <section className="py-10 sm:py-16 bg-gradient-card border-y border-border/50">
       <div className="container mx-auto px-4 text-center">
-        <p className="text-sm font-medium text-muted-foreground uppercase tracking-wider mb-8">Trusted by leading organizations</p>
-        <div className="flex flex-wrap justify-center items-center gap-8 md:gap-14">
+        <p className="text-xs sm:text-sm font-medium text-muted-foreground uppercase tracking-wider mb-6 sm:mb-8">Trusted by leading organizations</p>
+        <div className="flex flex-wrap justify-center items-center gap-6 sm:gap-8 md:gap-14">
           {sponsors.map((s) => (
-            <span key={s} className="text-xl md:text-2xl font-heading font-bold text-muted-foreground hover:text-primary transition-colors cursor-default">
+            <span key={s} className="text-lg sm:text-xl md:text-2xl font-heading font-bold text-muted-foreground hover:text-primary transition-colors cursor-default">
               {s}
             </span>
           ))}

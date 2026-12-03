@@ -2,7 +2,7 @@ import { useEffect, useState, useMemo } from "react";
 import { splitEvents } from "@/lib/eventStatus";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { Calendar, MapPin, Users, Wifi, DollarSign, Search, X } from "lucide-react";
+import { Calendar, MapPin, Users, Wifi, DollarSign, Search, X, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -29,6 +29,7 @@ const Events = () => {
   const [locationFilter, setLocationFilter] = useState("");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
+  const [showMobileFilters, setShowMobileFilters] = useState(false);
 
   useEffect(() => {
     const fetchEvents = async () => {
@@ -165,38 +166,108 @@ const Events = () => {
         </div>
       </section>
 
-      <section className="py-12 sm:py-20">
+      <section className="py-8 sm:py-20">
         <div className="container mx-auto px-4">
-          {/* Search & Filters */}
-          <div className="mb-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
-            <div className="relative sm:col-span-2 lg:col-span-2">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" aria-hidden />
-              <Input placeholder="Search events..." aria-label="Search events" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9" />
-            </div>
-            <Input placeholder="Location (e.g. Lagos, virtual)" aria-label="Filter by location" value={locationFilter} onChange={(e) => setLocationFilter(e.target.value)} />
-            <Select value={typeFilter} onValueChange={setTypeFilter}>
-              <SelectTrigger aria-label="Filter by category"><SelectValue placeholder="Category" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Categories</SelectItem>
-                {EVENT_TYPES.map((t) => <SelectItem key={t} value={t}>{t.charAt(0).toUpperCase() + t.slice(1)}</SelectItem>)}
-              </SelectContent>
-            </Select>
-            <Input type="date" aria-label="From date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
+          {/* Mobile-First Search + Quick Category Pills */}
+          <div className="mb-6 sm:mb-8 space-y-3">
             <div className="flex gap-2">
-              <Input type="date" aria-label="To date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
-              {hasActiveFilters && (
-                <Button variant="ghost" size="icon" aria-label="Clear filters" onClick={() => { setSearch(""); setTypeFilter("all"); setTagFilter("all"); setLocationFilter(""); setDateFrom(""); setDateTo(""); }}><X className="h-4 w-4" /></Button>
-              )}
+              <div className="relative flex-1">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" aria-hidden />
+                <Input
+                  placeholder="Search hackathons, bootcamps..."
+                  aria-label="Search events"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  className="pl-9 h-11"
+                />
+              </div>
+              <Button
+                type="button"
+                variant={showMobileFilters || hasActiveFilters ? "secondary" : "outline"}
+                className="sm:hidden h-11 px-3.5 gap-1.5 shrink-0"
+                onClick={() => setShowMobileFilters((v) => !v)}
+                aria-expanded={showMobileFilters}
+              >
+                <SlidersHorizontal className="h-4 w-4" />
+                <span className="text-xs font-medium">Filters</span>
+              </Button>
             </div>
-            {allTags.length > 0 && (
-              <Select value={tagFilter} onValueChange={setTagFilter}>
-                <SelectTrigger className="sm:col-span-2 lg:col-span-2" aria-label="Filter by tag"><SelectValue placeholder="Tag" /></SelectTrigger>
+
+            {/* Horizontally scrollable quick category pills on mobile */}
+            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 -mx-1 px-1 sm:hidden">
+              <button
+                type="button"
+                onClick={() => setTypeFilter("all")}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border transition-colors ${
+                  typeFilter === "all"
+                    ? "bg-primary text-primary-foreground border-primary"
+                    : "bg-card text-muted-foreground border-border"
+                }`}
+              >
+                All Events
+              </button>
+              {EVENT_TYPES.map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  onClick={() => setTypeFilter(t)}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border capitalize transition-colors ${
+                    typeFilter === t
+                      ? "bg-primary text-primary-foreground border-primary"
+                      : "bg-card text-muted-foreground border-border"
+                  }`}
+                >
+                  {t}
+                </button>
+              ))}
+            </div>
+
+            {/* Advanced Filters (always shown on sm+, toggleable on mobile) */}
+            <div className={`${showMobileFilters ? "grid" : "hidden sm:grid"} gap-3 sm:grid-cols-2 lg:grid-cols-5`}>
+              <Input
+                placeholder="Location (e.g. Yaoundé, virtual)"
+                aria-label="Filter by location"
+                value={locationFilter}
+                onChange={(e) => setLocationFilter(e.target.value)}
+              />
+              <Select value={typeFilter} onValueChange={setTypeFilter}>
+                <SelectTrigger aria-label="Filter by category"><SelectValue placeholder="Category" /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All Tags</SelectItem>
-                  {allTags.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                  <SelectItem value="all">All Categories</SelectItem>
+                  {EVENT_TYPES.map((t) => <SelectItem key={t} value={t}>{t.charAt(0).toUpperCase() + t.slice(1)}</SelectItem>)}
                 </SelectContent>
               </Select>
-            )}
+              <Input type="date" aria-label="From date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
+              <div className="flex gap-2">
+                <Input type="date" aria-label="To date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
+                {hasActiveFilters && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label="Clear filters"
+                    onClick={() => {
+                      setSearch("");
+                      setTypeFilter("all");
+                      setTagFilter("all");
+                      setLocationFilter("");
+                      setDateFrom("");
+                      setDateTo("");
+                    }}
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
+                )}
+              </div>
+              {allTags.length > 0 && (
+                <Select value={tagFilter} onValueChange={setTagFilter}>
+                  <SelectTrigger aria-label="Filter by tag"><SelectValue placeholder="Tag" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Tags</SelectItem>
+                    {allTags.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              )}
+            </div>
           </div>
 
           {loading ? (

@@ -24,9 +24,9 @@ const CookieConsent = () => {
   };
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-[100] p-4 animate-fade-in">
-      <div className="container mx-auto max-w-3xl">
-        <div className="rounded-xl border border-border bg-card shadow-elevated p-5 flex flex-col sm:flex-row items-start sm:items-center gap-4">
+    <div className="fixed bottom-[calc(4.25rem+env(safe-area-inset-bottom))] lg:bottom-0 left-0 right-0 z-[100] p-3 sm:p-4 animate-fade-in">
+      <div className="container mx-auto max-w-3xl px-0">
+        <div className="rounded-xl border border-border bg-card shadow-elevated p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-4">
           <Shield size={20} className="text-primary shrink-0 mt-0.5" />
           <div className="flex-1 text-sm text-muted-foreground">
             We use essential cookies to keep TechBridge running smoothly. By accepting, you also allow optional analytics cookies to help us improve. Read our{" "}

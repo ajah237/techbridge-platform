@@ -235,10 +235,10 @@ const AdminActivity = () => {
       </div>
 
       <Tabs defaultValue="audit" className="space-y-4">
-        <TabsList>
-          <TabsTrigger value="audit">System & Admin Logs ({entries.length})</TabsTrigger>
-          <TabsTrigger value="traffic">Site Traffic Logs ({traffic.length})</TabsTrigger>
-          <TabsTrigger value="inquiries">Collected Contact Inquiries ({inquiries.length})</TabsTrigger>
+        <TabsList className="w-full justify-start overflow-x-auto no-scrollbar">
+          <TabsTrigger value="audit" className="shrink-0">System &amp; Admin Logs ({entries.length})</TabsTrigger>
+          <TabsTrigger value="traffic" className="shrink-0">Site Traffic Logs ({traffic.length})</TabsTrigger>
+          <TabsTrigger value="inquiries" className="shrink-0">Contact Inquiries ({inquiries.length})</TabsTrigger>
         </TabsList>
 
         <TabsContent value="audit" className="space-y-4">

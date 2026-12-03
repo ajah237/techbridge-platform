@@ -79,8 +79,12 @@ const groups: { label: string; items: { title: string; url: string; icon: typeof
 ];
 
 export function AdminSidebar() {
-  const { state } = useSidebar();
-  const collapsed = state === "collapsed";
+  const { state, isMobile, setOpenMobile } = useSidebar();
+  const collapsed = state === "collapsed" && !isMobile;
+
+  const closeOnMobile = () => {
+    if (isMobile) setOpenMobile(false);
+  };
 
   return (
     <Sidebar collapsible="icon">
@@ -96,6 +100,7 @@ export function AdminSidebar() {
                       <NavLink
                         to={item.url}
                         end={item.url === "/admin" || item.url === "/admin/certificates" || item.url === "/admin/judging"}
+                        onClick={closeOnMobile}
                         className="hover:bg-muted/50"
                         activeClassName="bg-primary/10 text-primary font-medium"
                       >
@@ -115,7 +120,7 @@ export function AdminSidebar() {
             <SidebarMenu>
               <SidebarMenuItem>
                 <SidebarMenuButton asChild>
-                  <NavLink to="/" className="hover:bg-muted/50 text-muted-foreground">
+                  <NavLink to="/" onClick={closeOnMobile} className="hover:bg-muted/50 text-muted-foreground">
                     <ArrowLeft className="mr-2 h-4 w-4" />
                     {!collapsed && <span>Back to Site</span>}
                   </NavLink>

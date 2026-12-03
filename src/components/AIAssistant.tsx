@@ -108,19 +108,19 @@ const AIAssistant = () => {
         type="button"
         onClick={() => setOpen((v) => !v)}
         className={cn(
-          "fixed right-6 z-40 h-14 w-14 rounded-full bg-gradient-primary text-primary-foreground shadow-elevated flex items-center justify-center hover:scale-105 transition-transform",
-          user ? "bottom-20 lg:bottom-6" : "bottom-6",
+          "fixed right-4 lg:right-6 z-40 h-12 w-12 lg:h-14 lg:w-14 rounded-full bg-gradient-primary text-primary-foreground shadow-elevated flex items-center justify-center hover:scale-105 active:scale-95 transition-transform",
+          "bottom-[calc(4.75rem+env(safe-area-inset-bottom))] lg:bottom-6",
         )}
         aria-label={open ? "Close AI assistant" : "Open AI assistant"}
         aria-expanded={open}
       >
-        {open ? <X size={22} /> : <MessageCircle size={22} />}
+        {open ? <X size={20} /> : <MessageCircle size={20} />}
       </button>
       {open && (
         <div
           className={cn(
-            "fixed right-4 z-40 w-[calc(100vw-2rem)] max-w-sm h-[28rem] bg-card border border-border rounded-2xl shadow-elevated flex flex-col overflow-hidden animate-fade-in",
-            user ? "bottom-36 lg:bottom-24" : "bottom-24",
+            "fixed right-3 left-3 sm:left-auto sm:right-4 lg:right-6 z-40 sm:w-96 h-[64dvh] max-h-[28rem] bg-card border border-border rounded-2xl shadow-elevated flex flex-col overflow-hidden animate-fade-in",
+            "bottom-[calc(8.25rem+env(safe-area-inset-bottom))] lg:bottom-24",
           )}
         >
           <div className="flex items-center gap-2 px-4 py-3 bg-gradient-primary text-primary-foreground">
