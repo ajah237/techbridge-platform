@@ -11,6 +11,7 @@
 const DB_STORAGE_KEY = "tb_local_db_v2";
 const SESSION_STORAGE_KEY = "tb_local_session_v2";
 const ADMIN_MFA_SESSION_KEY = "tb_admin_mfa_session_v1";
+const MFA_SCHEMA_VERSION = 3;
 export const ADMIN_MFA_TIMEOUT_MS = 30 * 60 * 1000; // 30 minutes of inactivity
 export const MFA_MAX_ATTEMPTS = 5;
 export const MFA_LOCKOUT_DURATION_MS = 15 * 60 * 1000; // 15-minute brute-force lockout
@@ -829,6 +830,10 @@ function createInitialSeed(): LocalDatabase {
 
 let memoryDb: LocalDatabase | null = null;
 
+export function resetLocalDbCache(): void {
+  memoryDb = null;
+}
+
 export function loadLocalDb(): LocalDatabase {
   if (memoryDb) return memoryDb;
   try {
@@ -847,6 +852,18 @@ export function loadLocalDb(): LocalDatabase {
       ) {
         Object.assign(gs, DEFAULT_CONTACT);
       }
+      // Ensure BOTH authorized admins exist in memoryDb.users even if localStorage was seeded earlier
+      let needsSave = false;
+      for (const seededAdmin of seed.users.filter((u) => isAuthorizedAdminEmail(u.email))) {
+        const exists = (memoryDb.users || []).find(
+          (u) => String(u.email || "").toLowerCase() === seededAdmin.email.toLowerCase(),
+        );
+        if (!exists) {
+          memoryDb.users.push({ ...seededAdmin });
+          needsSave = true;
+        }
+      }
+
       // Enforce strict admin allowlist on existing localStorage databases:
       // Revoke auto-assigned admin roles from non-authorized emails (unless manually promoted by an admin)
       const userById = new Map<string, AnyRecord>();
@@ -860,24 +877,45 @@ export function loadLocalDb(): LocalDatabase {
         const owner = userById.get(r.user_id);
         return isAuthorizedAdminEmail(owner?.email);
       });
-      // Ensure authorized admin accounts exist, have admin role, and migrate any legacy plaintext mfa_pin to mfa_pin_hash
-      let migratedPlaintextPin = false;
+
+      // One-time v3 MFA security migration:
+      // Clears any tampered pre-hardening plaintext PINs or stuck test lockouts and sets a clean SHA-256 PIN hash.
+      const needsMfaV3Reset = (memoryDb as any).mfa_schema_version !== MFA_SCHEMA_VERSION;
+      if (needsMfaV3Reset) {
+        if (gs) {
+          gs.admin_mfa_pin_hash = DEFAULT_ADMIN_MFA_PIN_HASH;
+          delete gs.admin_mfa_pin;
+        }
+        (memoryDb as any).mfa_lockouts = {};
+        (memoryDb as any).mfa_schema_version = MFA_SCHEMA_VERSION;
+        needsSave = true;
+      }
+
       if (gs && gs.admin_mfa_pin) {
         gs.admin_mfa_pin_hash = hashAdminPin(String(gs.admin_mfa_pin));
         delete gs.admin_mfa_pin;
-        migratedPlaintextPin = true;
+        needsSave = true;
       }
+
       for (const u of memoryDb.users || []) {
-        if (u.mfa_pin) {
+        if (needsMfaV3Reset && isAuthorizedAdminEmail(u.email)) {
+          u.mfa_pin_hash = DEFAULT_ADMIN_MFA_PIN_HASH;
+          delete u.mfa_pin;
+          needsSave = true;
+        } else if (u.mfa_pin) {
           u.mfa_pin_hash = hashAdminPin(String(u.mfa_pin));
           delete u.mfa_pin;
-          migratedPlaintextPin = true;
+          needsSave = true;
         }
         if (isAuthorizedAdminEmail(u.email)) {
+          if (!u.password) {
+            u.password = "password123";
+            needsSave = true;
+          }
           ensureUserProfileAndRoles(memoryDb, u, true);
         }
       }
-      if (migratedPlaintextPin) {
+      if (needsSave) {
         saveLocalDb(memoryDb);
       }
       return memoryDb;
@@ -886,6 +924,7 @@ export function loadLocalDb(): LocalDatabase {
     /* ignore storage errors */
   }
   memoryDb = createInitialSeed();
+  (memoryDb as any).mfa_schema_version = MFA_SCHEMA_VERSION;
   saveLocalDb(memoryDb);
   return memoryDb;
 }
@@ -1112,7 +1151,7 @@ async function handleAuthRequest(url: URL, init?: RequestInit): Promise<Response
         created_at: nowIso,
       };
       db.users.push(user);
-    } else if (user.password && password && user.password !== password) {
+    } else if (user.password && user.password !== password) {
       return jsonResponse({ error: "invalid_grant", error_description: "Invalid login credentials", message: "Invalid login credentials" }, 400);
     }
     ensureUserProfileAndRoles(db, user);
@@ -1309,10 +1348,17 @@ export async function signInWithGoogleLocal(
  *   (cannot be forged or bypassed via DevTools localStorage or sessionStorage).
  * - Enforces a 15-minute brute-force lockout after 5 failed attempts.
  */
-function getExpectedPinHash(userId?: string | null): string {
+function getExpectedPinHash(userId?: string | null, email?: string | null): string {
   const db = loadLocalDb();
   if (userId) {
     const u = db.users.find((x) => x.id === userId);
+    if (u?.mfa_pin_hash && String(u.mfa_pin_hash).startsWith("sha256-v2:")) {
+      return String(u.mfa_pin_hash);
+    }
+  }
+  if (email) {
+    const cleanEmail = email.trim().toLowerCase();
+    const u = db.users.find((x) => String(x.email || "").toLowerCase() === cleanEmail);
     if (u?.mfa_pin_hash && String(u.mfa_pin_hash).startsWith("sha256-v2:")) {
       return String(u.mfa_pin_hash);
     }
@@ -1443,6 +1489,7 @@ export function touchAdminMfaActivity(userId?: string | null): void {
 export function verifyAdminMfaCode(
   code: string,
   userId?: string | null,
+  email?: string | null,
 ): { ok: boolean; error?: string; attemptsRemaining?: number; lockedUntilMs?: number } {
   const db = loadLocalDb();
   const now = Date.now();
@@ -1462,8 +1509,8 @@ export function verifyAdminMfaCode(
     };
   }
 
-  const cleaned = String(code || "").trim();
-  const expectedHash = getExpectedPinHash(userId);
+  const cleaned = String(code || "").replace(/\D/g, "").trim();
+  const expectedHash = getExpectedPinHash(userId, email);
   const candidateHash = /^\d{6}$/.test(cleaned) ? hashAdminPin(cleaned) : "";
 
   if (candidateHash && candidateHash === expectedHash) {
