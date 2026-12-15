@@ -12,6 +12,10 @@ const DB_STORAGE_KEY = "tb_local_db_v2";
 const SESSION_STORAGE_KEY = "tb_local_session_v2";
 const ADMIN_MFA_SESSION_KEY = "tb_admin_mfa_session_v1";
 const MFA_SCHEMA_VERSION = 3;
+const HACKATHON_DATE_VERSION = "2027-02-06";
+const HACKATHON_START_ISO = "2027-02-06T08:00:00.000Z";
+const HACKATHON_END_ISO = "2027-02-08T17:00:00.000Z";
+const HACKATHON_REG_DEADLINE_ISO = "2027-02-01T23:59:59.000Z";
 export const ADMIN_MFA_TIMEOUT_MS = 30 * 60 * 1000; // 30 minutes of inactivity
 export const MFA_MAX_ATTEMPTS = 5;
 export const MFA_LOCKOUT_DURATION_MS = 15 * 60 * 1000; // 15-minute brute-force lockout
@@ -270,10 +274,10 @@ function createInitialSeed(): LocalDatabase {
     events: [
       {
         id: ev1Id,
-        title: "TechBridge Cameroon National Innovation Hackathon 2026",
+        title: "TechBridge Cameroon National Innovation Hackathon 2027",
         slug: "cameroon-innovation-hackathon-2026",
         description:
-          "<p>Join builders, students, and researchers in <strong>Yaoundé, Cameroon</strong> for a 48-hour hackathon building AI, FinTech, HealthTech, and AgriTech solutions for Central Africa.</p>",
+          "<p>Join builders, students, and researchers in <strong>Yaoundé, Cameroon</strong> starting <strong>6th February 2027</strong> for a 48-hour hackathon building AI, FinTech, HealthTech, and AgriTech solutions for Central Africa.</p>",
         overview:
           "Open to university teams, high school innovators, and independent builders across Cameroon. Mentorship, prizes, and verified certificates are awarded to all completing teams.",
         theme: "Building Digital Infrastructure & AI Solutions for Cameroon",
@@ -285,9 +289,9 @@ function createInitialSeed(): LocalDatabase {
         participation_mode: "both",
         is_virtual: false,
         online_url: "https://meet.google.com/techbridge-cm",
-        start_date: in30Days,
-        end_date: in32Days,
-        registration_deadline: in25Days,
+        start_date: HACKATHON_START_ISO,
+        end_date: HACKATHON_END_ISO,
+        registration_deadline: HACKATHON_REG_DEADLINE_ISO,
         registration_open: true,
         max_participants: 250,
         registration_fee: 0,
@@ -316,9 +320,9 @@ function createInitialSeed(): LocalDatabase {
           "Both individual registrants and school/university teams are welcome.",
         ],
         timeline: [
-          { date: "Phase 1", title: "Registration & Team Formation Open" },
-          { date: "Phase 2", title: "Kickoff & Challenge Statement Release in Yaoundé" },
-          { date: "Phase 3", title: "Judging, Demo Day & Certificate Issuance" },
+          { date: "Until Feb 1, 2027", title: "Registration & Team Formation Open" },
+          { date: "Feb 6, 2027", title: "Kickoff & Challenge Statement Release in Yaoundé" },
+          { date: "Feb 8, 2027", title: "Judging, Demo Day & Certificate Issuance" },
         ],
         faqs: [
           {
@@ -450,9 +454,9 @@ function createInitialSeed(): LocalDatabase {
         slug: "university-open-builders",
         description: "For university students, recent graduates, and independent developers (1–5 members).",
         eligibility: "University students and developers in Cameroon",
-        competition_date: in30Days,
-        challenge_release_at: in25Days,
-        registration_deadline: in25Days,
+        competition_date: HACKATHON_START_ISO,
+        challenge_release_at: HACKATHON_START_ISO,
+        registration_deadline: HACKATHON_REG_DEADLINE_ISO,
         min_team_size: 1,
         max_team_size: 5,
         institution_label: "University / Organization",
@@ -471,9 +475,9 @@ function createInitialSeed(): LocalDatabase {
         slug: "secondary-high-school",
         description: "For secondary and high school teams across Cameroon (1–5 students).",
         eligibility: "Secondary and high school students",
-        competition_date: in30Days,
-        challenge_release_at: in25Days,
-        registration_deadline: in25Days,
+        competition_date: HACKATHON_START_ISO,
+        challenge_release_at: HACKATHON_START_ISO,
+        registration_deadline: HACKATHON_REG_DEADLINE_ISO,
         min_team_size: 1,
         max_team_size: 5,
         institution_label: "School Name",
@@ -915,6 +919,39 @@ export function loadLocalDb(): LocalDatabase {
           ensureUserProfileAndRoles(memoryDb, u, true);
         }
       }
+      // One-time hackathon date update migration (February 6, 2027) for existing browser databases
+      if ((memoryDb as any).hackathon_date_version !== HACKATHON_DATE_VERSION) {
+        for (const ev of memoryDb.events || []) {
+          if (
+            ev.id === "e1111111-1111-4111-8111-111111111111" ||
+            ev.slug === "cameroon-innovation-hackathon-2026" ||
+            ev.event_type === "hackathon"
+          ) {
+            if (typeof ev.title === "string" && ev.title.includes("2026")) {
+              ev.title = ev.title.replace("2026", "2027");
+            }
+            ev.start_date = HACKATHON_START_ISO;
+            ev.end_date = HACKATHON_END_ISO;
+            ev.registration_deadline = HACKATHON_REG_DEADLINE_ISO;
+            ev.timeline = [
+              { date: "Until Feb 1, 2027", title: "Registration & Team Formation Open" },
+              { date: "Feb 6, 2027", title: "Kickoff & Challenge Statement Release in Yaoundé" },
+              { date: "Feb 8, 2027", title: "Judging, Demo Day & Certificate Issuance" },
+            ];
+            ev.updated_at = new Date().toISOString();
+          }
+        }
+        for (const cat of memoryDb.event_categories || []) {
+          if (cat.event_id === "e1111111-1111-4111-8111-111111111111") {
+            cat.competition_date = HACKATHON_START_ISO;
+            cat.challenge_release_at = HACKATHON_START_ISO;
+            cat.registration_deadline = HACKATHON_REG_DEADLINE_ISO;
+          }
+        }
+        (memoryDb as any).hackathon_date_version = HACKATHON_DATE_VERSION;
+        needsSave = true;
+      }
+
       if (needsSave) {
         saveLocalDb(memoryDb);
       }
@@ -925,6 +962,7 @@ export function loadLocalDb(): LocalDatabase {
   }
   memoryDb = createInitialSeed();
   (memoryDb as any).mfa_schema_version = MFA_SCHEMA_VERSION;
+  (memoryDb as any).hackathon_date_version = HACKATHON_DATE_VERSION;
   saveLocalDb(memoryDb);
   return memoryDb;
 }

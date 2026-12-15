@@ -68,7 +68,7 @@ const Index = () => {
       <div className="container mx-auto px-4 relative z-10 pt-20 pb-12 sm:pt-24 sm:pb-20">
         <div className="max-w-3xl">
           <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-primary/20 text-primary mb-5 sm:mb-6">
-            <Sparkles size={14} /> Applications Open for 2026 Programs
+            <Sparkles size={14} /> Next Hackathon: February 6, 2027 · Applications Open
           </span>
           <h1 className="text-[2.25rem] sm:text-5xl md:text-6xl lg:text-7xl font-heading font-bold leading-[1.08] tracking-tight">
             <span className="text-foreground">Build the Future</span>
