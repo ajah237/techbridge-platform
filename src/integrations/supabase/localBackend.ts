@@ -388,7 +388,7 @@ function createInitialSeed(): LocalDatabase {
       },
       {
         id: ev3Id,
-        title: "Cameroon Youth STEM & Robotics Workshop 2026",
+        title: `Cameroon Youth STEM & Robotics Workshop ${Math.max(2027, now.getFullYear())}`,
         slug: "cameroon-youth-stem-robotics-workshop-2026",
         description:
           "<p>Practical robotics, embedded systems, and AI workshop for secondary school and university innovators in <strong>Yaoundé, Cameroon</strong>.</p>",
@@ -952,6 +952,26 @@ export function loadLocalDb(): LocalDatabase {
         needsSave = true;
       }
 
+      // Automatic New Year rollover for upcoming/published events:
+      // As soon as a new calendar year begins (e.g. 2027) or for upcoming 2027 events, update stale prior-year titles automatically.
+      const currentCalendarYear = new Date().getFullYear();
+      const targetProgramYear = Math.max(2027, currentCalendarYear);
+      if ((memoryDb as any).active_program_year !== targetProgramYear) {
+        for (const ev of memoryDb.events || []) {
+          if (ev.status === "completed") continue;
+          const startYear = ev.start_date ? new Date(ev.start_date).getFullYear() : targetProgramYear;
+          if (startYear >= targetProgramYear && typeof ev.title === "string") {
+            const updatedTitle = ev.title.replace(/\b202[0-6]\b/g, String(targetProgramYear));
+            if (updatedTitle !== ev.title) {
+              ev.title = updatedTitle;
+              ev.updated_at = new Date().toISOString();
+            }
+          }
+        }
+        (memoryDb as any).active_program_year = targetProgramYear;
+        needsSave = true;
+      }
+
       if (needsSave) {
         saveLocalDb(memoryDb);
       }
@@ -963,6 +983,7 @@ export function loadLocalDb(): LocalDatabase {
   memoryDb = createInitialSeed();
   (memoryDb as any).mfa_schema_version = MFA_SCHEMA_VERSION;
   (memoryDb as any).hackathon_date_version = HACKATHON_DATE_VERSION;
+  (memoryDb as any).active_program_year = Math.max(2027, new Date().getFullYear());
   saveLocalDb(memoryDb);
   return memoryDb;
 }
@@ -1829,7 +1850,7 @@ async function handleRpcRequest(fnName: string, args: AnyRecord, db: LocalDataba
         reg.status = "attended";
         if (args._issue_certificate) {
           const prof = db.profiles.find((p) => p.user_id === reg.user_id);
-          const certNum = `TB-2026-${Math.random().toString(36).slice(2, 6).toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`;
+          const certNum = `TB-${new Date().getFullYear()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`;
           db.certificates.unshift({
             id: uuid(),
             certificate_number: certNum,
@@ -1854,7 +1875,7 @@ async function handleRpcRequest(fnName: string, args: AnyRecord, db: LocalDataba
     }
 
     case "issue_certificate": {
-      const certNum = `TB-2026-${Math.random().toString(36).slice(2, 6).toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`;
+      const certNum = `TB-${new Date().getFullYear()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`;
       const cert = {
         id: uuid(),
         certificate_number: certNum,
@@ -1888,7 +1909,7 @@ async function handleRpcRequest(fnName: string, args: AnyRecord, db: LocalDataba
           const prof = db.profiles.find((p) => p.user_id === r.user_id);
           db.certificates.unshift({
             id: uuid(),
-            certificate_number: `TB-2026-${Math.random().toString(36).slice(2, 6).toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`,
+            certificate_number: `TB-${new Date().getFullYear()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`,
             recipient_name: prof?.full_name || "Participant",
             event_id: evId,
             user_id: r.user_id,
@@ -2202,7 +2223,7 @@ async function handleRestRequest(url: URL, init?: RequestInit): Promise<Response
 
       if (actualTable === "team_registrations") {
         const randNum = Math.floor(1000 + Math.random() * 9000);
-        row.team_code = row.team_code || `TB-2026-${randNum}`;
+        row.team_code = row.team_code || `TB-${new Date().getFullYear()}-${randNum}`;
         row.reference = row.reference || `REF-${randNum}`;
         row.status = row.status || "submitted";
         row.currency = row.currency || "FCFA";
@@ -2277,7 +2298,7 @@ async function handleRestRequest(url: URL, init?: RequestInit): Promise<Response
       Object.assign(row, payload, { updated_at: nowIso });
       if (actualTable === "team_registrations" && payload.status && payload.status !== "draft") {
         row.submitted_at = row.submitted_at || nowIso;
-        row.team_code = row.team_code || `TB-2026-${Math.floor(1000 + Math.random() * 9000)}`;
+        row.team_code = row.team_code || `TB-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
         row.reference = row.reference || `REF-${Math.floor(1000 + Math.random() * 9000)}`;
       }
       updated.push(enrichRowRelations(db, tableName, row, selectParam));
@@ -2833,6 +2854,40 @@ export function buildSmartTechBridgeReply(
     keywords: ["certificate", "certificates", "verify", "verification", "credential", "badge", "badges", "points", "leaderboard"],
     render: () =>
       `**TechBridge Certificates & Verification:**\n- Participants who complete TechBridge events are issued verified certificates viewable in **[Dashboard](/dashboard)**.\n- Any certificate number can be verified publicly at **[/verify](/verify)**.\n- Points and badges earned from events are displayed on the **[Leaderboard](/leaderboard)**.`,
+  });
+
+  // 10. Index Event Privacy Policy & Terms of Service (/privacy, /terms)
+  docs.push({
+    id: "legal-privacy-terms",
+    kind: "about",
+    title: "Privacy Policy & Event Terms of Service",
+    searchText:
+      "privacy policy terms of service refund intellectual property ip ownership code of conduct photo photography video media consent minor under 18 secondary school parent guardian plagiarism disqualification governing law cameroon data deletion",
+    keywords: [
+      "privacy",
+      "terms",
+      "policy",
+      "refund",
+      "ip",
+      "intellectual",
+      "ownership",
+      "conduct",
+      "photo",
+      "photography",
+      "video",
+      "media",
+      "consent",
+      "minor",
+      "minors",
+      "parent",
+      "guardian",
+      "plagiarism",
+      "disqualification",
+      "legal",
+      "delete",
+    ],
+    render: () =>
+      `**TechBridge Event Privacy Policy & Terms of Service:**\n- **Project IP Ownership:** Teams keep full intellectual property ownership of projects built during TechBridge hackathons & bootcamps (unless a sponsored track states otherwise in writing before kickoff).\n- **Refunds:** Free/sponsored events require no payment; paid event fees are non-refundable after the registration deadline unless TechBridge cancels the event.\n- **Photo & Media Consent:** Events may be photographed/filmed for highlights; participants (or parents/guardians for minors under 18) can opt out at check-in or via **${email}**.\n- **Code of Conduct & Integrity:** Plagiarism, duplicate accounts, or harassment result in immediate disqualification and certificate revocation.\n- **Read Full Policies:** **[Privacy Policy](/privacy)** · **[Terms of Service](/terms)**`,
   });
 
   // Special case: user asks to list all events / bootcamps / programs

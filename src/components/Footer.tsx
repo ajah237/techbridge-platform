@@ -102,7 +102,7 @@ const Footer = () => {
         </div>
 
         <div className="border-t border-[hsl(222,20%,18%)] mt-10 pt-6 sm:mt-12 sm:pt-8 flex flex-col md:flex-row justify-between items-center gap-4 text-center md:text-left">
-          <p className="text-xs sm:text-sm text-muted-foreground">© 2026 TechBridge. {t("footer.rights")}</p>
+          <p className="text-xs sm:text-sm text-muted-foreground">© {new Date().getFullYear()} TechBridge. {t("footer.rights")}</p>
           <div className="flex flex-wrap justify-center items-center gap-x-5 gap-y-2">
             <Link to="/privacy" className="text-xs sm:text-sm text-muted-foreground hover:text-primary transition-colors">
               {t("footer.privacy")}

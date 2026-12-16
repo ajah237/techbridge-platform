@@ -251,7 +251,7 @@ const AdminEvents = () => {
             <div className="grid gap-4 py-4">
               <div className="grid gap-2">
                 <Label>Title *</Label>
-                <Input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Hackathon 2026" />
+                <Input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder={`Hackathon ${Math.max(2027, new Date().getFullYear())}`} />
               </div>
               <div className="grid gap-2">
                 <Label>Slug</Label>
@@ -410,7 +410,7 @@ const AdminEvents = () => {
                 </div>
                 <div className="grid gap-2">
                   <Label>Timeline (one per line: date | milestone)</Label>
-                  <Textarea rows={4} value={form.timeline} onChange={(e) => setForm({ ...form, timeline: e.target.value })} placeholder={"October 2026 | Registration opens\nDecember 2026 | Competition days"} />
+                  <Textarea rows={4} value={form.timeline} onChange={(e) => setForm({ ...form, timeline: e.target.value })} placeholder={`January ${Math.max(2027, new Date().getFullYear())} | Registration opens\nFebruary ${Math.max(2027, new Date().getFullYear())} | Competition days`} />
                 </div>
                 <div className="grid gap-2">
                   <Label>FAQs (one per line: question | answer)</Label>
