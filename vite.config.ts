@@ -17,6 +17,7 @@ export default defineConfig(({ mode }) => ({
     react(),
     mode === "development" && componentTagger(),
     VitePWA({
+      selfDestroying: true,
       registerType: "autoUpdate",
       injectRegister: false,
       includeAssets: ["favicon.ico", "apple-touch-icon.png", "logo.png"],
@@ -43,31 +44,6 @@ export default defineConfig(({ mode }) => ({
           { name: "Browse Events", short_name: "Events", url: "/events" },
           { name: "Read Blog", short_name: "Blog", url: "/blog" },
           { name: "Dashboard", short_name: "Dashboard", url: "/dashboard" },
-        ],
-      },
-      workbox: {
-        navigateFallbackDenylist: [/^\/~oauth/, /^\/auth/, /^\/admin/],
-        globPatterns: ["**/*.{js,css,html,ico,png,svg,webp,woff2}"],
-        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
-        runtimeCaching: [
-          {
-            urlPattern: ({ request }) => request.mode === "navigate",
-            handler: "NetworkFirst",
-            options: { cacheName: "html", networkTimeoutSeconds: 3 },
-          },
-          {
-            urlPattern: /\/assets\/.*\.(?:js|css|woff2)$/,
-            handler: "StaleWhileRevalidate",
-            options: { cacheName: "static-assets" },
-          },
-          {
-            urlPattern: ({ request }) => request.destination === "image",
-            handler: "StaleWhileRevalidate",
-            options: {
-              cacheName: "images",
-              expiration: { maxEntries: 100, maxAgeSeconds: 60 * 60 * 24 * 30 },
-            },
-          },
         ],
       },
     }),

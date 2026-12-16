@@ -19,27 +19,33 @@ if (sentryDsn && import.meta.env.PROD) {
   });
 }
 
+// ---- Always clear stale PWA Service Workers & Workbox caches so every user sees the latest live deployment immediately ----
+if (typeof window !== "undefined" && "serviceWorker" in navigator) {
+  const SW_CLEANUP_FLAG = "tb_sw_cleanup_reloaded_v2";
+  const hadController = !!navigator.serviceWorker.controller;
+
+  Promise.all([
+    navigator.serviceWorker.getRegistrations().then((registrations) =>
+      Promise.all(registrations.map((reg) => reg.unregister())),
+    ),
+    "caches" in window
+      ? caches.keys().then((keys) => Promise.all(keys.map((key) => caches.delete(key))))
+      : Promise.resolve(),
+  ])
+    .then(([unregistered]) => {
+      const removedAny = Array.isArray(unregistered) && unregistered.some(Boolean);
+      if ((hadController || removedAny) && !sessionStorage.getItem(SW_CLEANUP_FLAG)) {
+        sessionStorage.setItem(SW_CLEANUP_FLAG, "1");
+        window.location.reload();
+      }
+    })
+    .catch(() => {
+      /* ignore cache cleanup errors */
+    });
+}
+
 createRoot(document.getElementById("root")!).render(
   <HelmetProvider>
     <App />
-  </HelmetProvider>
+  </HelmetProvider>,
 );
-
-// ---- Service worker registration (production only, never in Lovable preview/iframe) ----
-const isInIframe = (() => {
-  try { return window.self !== window.top; } catch { return true; }
-})();
-const host = window.location.hostname;
-const isPreviewHost =
-  host.includes("id-preview--") ||
-  host.includes("lovableproject.com") ||
-  host.includes("lovableproject-dev.com") ||
-  host.startsWith("preview--");
-
-if (isPreviewHost || isInIframe) {
-  navigator.serviceWorker?.getRegistrations().then((rs) => rs.forEach((r) => r.unregister()));
-} else if ("serviceWorker" in navigator && import.meta.env.PROD) {
-  import("virtual:pwa-register").then(({ registerSW }) => {
-    registerSW({ immediate: true });
-  }).catch(() => { /* no-op */ });
-}
