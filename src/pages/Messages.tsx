@@ -3,10 +3,15 @@ import SEO from "@/components/SEO";
 import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { supabase } from "@/integrations/supabase/client";
+import {
+  buildSmartTechBridgeReply,
+  ensureSupportConversationForUser,
+  loadLocalDb,
+} from "@/integrations/supabase/localBackend";
 import { useAuth } from "@/contexts/AuthContext";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Send, Paperclip, X, Loader2, Check, CheckCheck, FileText, Download, Pencil, Trash2, SmilePlus, History } from "lucide-react";
+import { Send, Paperclip, X, Loader2, Check, CheckCheck, FileText, Download, Pencil, Trash2, SmilePlus, History, ArrowLeft, MessageSquarePlus } from "lucide-react";
 import { toast } from "sonner";
 
 type Conversation = { id: string; user_a: string; user_b: string; last_message_at: string };
@@ -116,10 +121,11 @@ const Messages = () => {
   const typingSentAt = useRef(0);
   const typingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Load conversations
+  // Load conversations (and auto-provision TechBridge Support chat for newly registered users)
   useEffect(() => {
     if (!user) return;
     (async () => {
+      const { conversationId } = ensureSupportConversationForUser(user.id);
       const { data } = await supabase
         .from("conversations")
         .select("*")
@@ -127,6 +133,9 @@ const Messages = () => {
         .order("last_message_at", { ascending: false });
       const list = (data ?? []) as Conversation[];
       setConversations(list);
+      if (!activeId && list.length > 0) {
+        setActiveId(params.get("c") || conversationId || list[0].id);
+      }
       const ids = Array.from(new Set(list.flatMap((c) => [c.user_a, c.user_b])));
       if (ids.length) {
         const { data: profs } = await supabase.rpc("get_public_profiles", { _user_ids: ids });
@@ -229,8 +238,10 @@ const Messages = () => {
   const saveEdit = async (id: string) => {
     const next = editDraft.trim();
     if (!next) return;
-    const { error } = await supabase.from("messages").update({ content: next }).eq("id", id);
+    const editedAt = new Date().toISOString();
+    const { error } = await supabase.from("messages").update({ content: next, edited_at: editedAt }).eq("id", id);
     if (error) { toast.error(error.message); return; }
+    setMessages((prev) => prev.map((m) => (m.id === id ? { ...m, content: next, edited_at: editedAt } : m)));
     setEditingId(null);
     setEditDraft("");
     refreshEdits();
@@ -238,11 +249,13 @@ const Messages = () => {
 
   const deleteMessage = async (id: string) => {
     if (!confirm(t("chat.confirmDelete"))) return;
+    const deletedAt = new Date().toISOString();
     const { error } = await supabase
       .from("messages")
-      .update({ deleted_at: new Date().toISOString() })
+      .update({ deleted_at: deletedAt })
       .eq("id", id);
     if (error) { toast.error(error.message); return; }
+    setMessages((prev) => prev.map((m) => (m.id === id ? { ...m, deleted_at: deletedAt } : m)));
     refreshEdits();
   };
 
@@ -305,20 +318,65 @@ const Messages = () => {
       attachmentPath = path;
     }
 
-    const { error } = await supabase.from("messages").insert({
-      conversation_id: activeId,
-      sender_id: user.id,
-      content,
-      attachment_path: attachmentPath,
-      attachment_name: attachment?.name ?? null,
-      attachment_type: attachment?.type ?? null,
-      attachment_size: attachment?.size ?? null,
-    });
+    const { data: insertedMsg, error } = await supabase
+      .from("messages")
+      .insert({
+        conversation_id: activeId,
+        sender_id: user.id,
+        content,
+        attachment_path: attachmentPath,
+        attachment_name: attachment?.name ?? null,
+        attachment_type: attachment?.type ?? null,
+        attachment_size: attachment?.size ?? null,
+      })
+      .select("*")
+      .single();
     if (error) {
       toast.error(error.message);
       setInput(content);
     } else {
-      await supabase.from("conversations").update({ last_message_at: new Date().toISOString() }).eq("id", activeId);
+      const nowIso = new Date().toISOString();
+      if (insertedMsg) {
+        setMessages((prev) =>
+          prev.some((m) => m.id === (insertedMsg as Message).id)
+            ? prev
+            : [...prev, insertedMsg as Message],
+        );
+      }
+      await supabase.from("conversations").update({ last_message_at: nowIso }).eq("id", activeId);
+
+      // If messaging the TechBridge Support Admin thread, provide an immediate helpful reply & log question
+      const conv = conversations.find((c) => c.id === activeId);
+      const peerId = conv ? (conv.user_a === user.id ? conv.user_b : conv.user_a) : null;
+      if (peerId && content) {
+        const db = loadLocalDb();
+        const peerUser = db.users.find((u) => u.id === peerId);
+        if (peerUser && (peerUser.email === "bfozoh@gmail.com" || peerUser.email === "ajahbefere@gmail.com")) {
+          const autoReply = buildSmartTechBridgeReply(db, content, user);
+          const { data: replyRow } = await supabase
+            .from("messages")
+            .insert({
+              conversation_id: activeId,
+              sender_id: peerId,
+              content: autoReply,
+            })
+            .select("*")
+            .single();
+          if (replyRow) {
+            setMessages((prev) =>
+              prev.some((m) => m.id === (replyRow as Message).id)
+                ? prev
+                : [...prev, replyRow as Message],
+            );
+          }
+          await supabase.from("contact_submissions" as any).insert({
+            name: user.user_metadata?.full_name || user.email?.split("@")[0] || "Registered User",
+            email: user.email || "",
+            subject: "[Direct Chat] User Question",
+            message: content,
+          });
+        }
+      }
     }
     setSending(false);
   };
@@ -328,11 +386,27 @@ const Messages = () => {
   const peer = activeConversation ? profiles.get(otherUserId(activeConversation)) : undefined;
 
   return (
-    <main className="pt-24 pb-6 min-h-dvh container mx-auto px-4 max-w-5xl">
+    <main className="pt-20 sm:pt-24 pb-6 min-h-dvh container mx-auto px-4 max-w-5xl">
       <SEO title="Messages" noIndex />
-      <h1 className="text-2xl font-heading font-bold mb-4">{t("chat.title")}</h1>
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 h-[70vh]">
-        <Card className="md:col-span-1 overflow-hidden">
+      <div className="flex items-center justify-between gap-2 mb-4">
+        <h1 className="text-xl sm:text-2xl font-heading font-bold flex items-center gap-2">
+          <MessageSquarePlus className="h-5 w-5 text-primary" />
+          {t("chat.title")}
+        </h1>
+        {activeId && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="md:hidden gap-1 text-xs"
+            onClick={() => setActiveId(null)}
+          >
+            <ArrowLeft className="h-4 w-4" /> Conversations
+          </Button>
+        )}
+      </div>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 h-[calc(100dvh-13rem)] md:h-[70vh]">
+        <Card className={`md:col-span-1 overflow-hidden ${activeId ? "hidden md:block" : "block"}`}>
           <CardContent className="p-0 h-full overflow-y-auto">
             {conversations.length === 0 && (
               <p className="text-sm text-muted-foreground p-6 text-center">{t("chat.noConversations")}</p>
@@ -341,12 +415,12 @@ const Messages = () => {
               const other = profiles.get(otherUserId(c));
               return (
                 <button key={c.id} onClick={() => setActiveId(c.id)}
-                  className={`w-full flex items-center gap-3 p-3 text-left hover:bg-muted ${activeId === c.id ? "bg-muted" : ""}`}>
+                  className={`w-full flex items-center gap-3 p-3.5 text-left hover:bg-muted border-b border-border/40 ${activeId === c.id ? "bg-muted" : ""}`}>
                   <div className="h-10 w-10 rounded-full bg-gradient-primary flex items-center justify-center text-primary-foreground text-sm font-semibold shrink-0">
-                    {(other?.full_name || "?").slice(0,1).toUpperCase()}
+                    {(other?.full_name || "T").slice(0, 1).toUpperCase()}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium truncate">{other?.full_name || "User"}</p>
+                    <p className="text-sm font-medium truncate">{other?.full_name || "TechBridge Support"}</p>
                     <p className="text-xs text-muted-foreground">{new Date(c.last_message_at).toLocaleString()}</p>
                   </div>
                 </button>
@@ -354,7 +428,7 @@ const Messages = () => {
             })}
           </CardContent>
         </Card>
-        <Card className="md:col-span-2 flex flex-col overflow-hidden">
+        <Card className={`md:col-span-2 flex flex-col overflow-hidden ${activeId ? "flex" : "hidden md:flex"}`}>
           {!activeId ? (
             <CardContent className="flex-1 flex items-center justify-center text-muted-foreground text-sm">{t("chat.selectConversation")}</CardContent>
           ) : (

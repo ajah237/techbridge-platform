@@ -2360,8 +2360,42 @@ async function handleFunctionsRequest(url: URL, init?: RequestInit): Promise<Res
   }
 
   if (fnName === "ai-chat") {
-    const reply =
-      "Hello from **TechBridge Cameroon (Yaoundé)**! You can register for events on the **Events** page, verify certificates under **Verify**, or contact our team directly at **bfozoh@gmail.com** or **+237 6 92 16 96 74** in **Yaoundé, Cameroon**.";
+    const headers =
+      init?.headers instanceof Headers
+        ? Object.fromEntries(init.headers.entries())
+        : ((init?.headers as Record<string, string>) ?? {});
+    const authHeader = headers.Authorization || headers.authorization || null;
+    const currentUser = getCurrentSessionUser(db, authHeader);
+    const msgs = Array.isArray(body.messages) ? body.messages : [];
+    const lastUserMessage = [...msgs].reverse().find((m: any) => m?.role === "user")?.content || "";
+    const reply = buildSmartTechBridgeReply(db, String(lastUserMessage), currentUser);
+
+    if (lastUserMessage.trim()) {
+      const senderName =
+        currentUser?.user_metadata?.full_name || currentUser?.email?.split("@")[0] || "Registered User";
+      const senderEmail = currentUser?.email || "user@techbridge.cm";
+      db.contact_submissions.unshift({
+        id: uuid(),
+        name: senderName,
+        email: senderEmail,
+        subject: "[Chat Q&A] User Question",
+        message: String(lastUserMessage).trim(),
+        source_path: "/ai-chat",
+        created_at: nowIso,
+      });
+      db.admin_audit_log.unshift({
+        id: uuid(),
+        performed_by: currentUser?.id || senderEmail,
+        action: "chat.question_asked",
+        resource_type: "settings",
+        resource_id: null,
+        resource_label: `${senderName}: ${String(lastUserMessage).slice(0, 100)}`,
+        metadata: { email: senderEmail, question: String(lastUserMessage).slice(0, 300) },
+        created_at: nowIso,
+      });
+      saveLocalDb(db);
+    }
+
     const sse = `data: ${JSON.stringify({ choices: [{ delta: { content: reply } }] })}\n\ndata: [DONE]\n\n`;
     return new Response(sse, {
       status: 200,
@@ -2370,6 +2404,120 @@ async function handleFunctionsRequest(url: URL, init?: RequestInit): Promise<Res
   }
 
   return jsonResponse({ ok: true }, 200);
+}
+
+/**
+ * Generates accurate, live-database-aware answers for TechBridge registered users asking questions in chat.
+ */
+export function buildSmartTechBridgeReply(
+  db: LocalDatabase,
+  rawQuestion: string,
+  currentUser?: AnyRecord | null,
+): string {
+  const q = String(rawQuestion || "").trim().toLowerCase();
+  const gs = db.site_settings?.[0] || DEFAULT_CONTACT;
+  const email = gs.contact_email || DEFAULT_CONTACT.contact_email;
+  const phone = gs.contact_phone || DEFAULT_CONTACT.contact_phone;
+  const address = gs.office_address || DEFAULT_CONTACT.office_address;
+  const firstName =
+    currentUser?.user_metadata?.full_name?.split(" ")[0] ||
+    currentUser?.email?.split("@")[0] ||
+    "";
+  const greetPrefix = firstName ? `Hi **${firstName}**! ` : "Hello! ";
+
+  const events = (db.events || []).filter((e) => e.status === "published" || e.status === "ongoing");
+  const hackathon = events.find((e) => e.event_type === "hackathon") || events[0];
+  const bootcamps = events.filter((e) => e.event_type === "bootcamp");
+  const fmtDate = (iso?: string | null) =>
+    iso ? new Date(iso).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : "TBA";
+
+  if (!q || /^(hi|hello|hey|bonjour|salut|good morning|good afternoon|good evening)\b/.test(q)) {
+    return `${greetPrefix}Welcome to **TechBridge Cameroon (${address})**. Ask me anything about:\n- **Next Hackathon** (${hackathon ? `${hackathon.title} — **${fmtDate(hackathon.start_date)}**` : "February 6, 2027"})\n- **How to register** (1-click Individual or Team registration)\n- **Bootcamps & Workshops**\n- **Certificates, Mentors, or Direct Support** (${phone} / ${email})`;
+  }
+
+  if (/(hackathon|date|when|february|feb|2027|deadline|prize|prizes|venue|where)/.test(q)) {
+    const startStr = hackathon ? fmtDate(hackathon.start_date) : "February 6, 2027";
+    const endStr = hackathon?.end_date ? fmtDate(hackathon.end_date) : "February 8, 2027";
+    const deadlineStr = hackathon?.registration_deadline ? fmtDate(hackathon.registration_deadline) : "February 1, 2027";
+    return `${greetPrefix}Here are the official details for **${hackathon?.title || "TechBridge Cameroon National Innovation Hackathon 2027"}**:\n- **Date:** **${startStr}** – **${endStr}**\n- **Registration Deadline:** ${deadlineStr}\n- **Venue:** ${hackathon?.venue || "Yaoundé Conference Centre, Yaoundé, Cameroon"} (Hybrid)\n- **Entry Fee:** Free / Sponsored entry\n- **Team Size:** 1–5 members (both individual & team registration supported)\n- **Prizes:** 1st Place 500,000 FCFA + Incubation & Certificates; 2nd Place 250,000 FCFA + Mentorship\n\nOpen the **[Events](/events)** page to register in 1 click or register your team!`;
+  }
+
+  if (/(register|registration|sign up|join|team|apply|how to)/.test(q)) {
+    return `${greetPrefix}Registering for an event is quick and free:\n1. Go to the **[Events](/events)** page and open the event you want (such as the **February 6, 2027 Hackathon**).\n2. Click **Register Now (1-Click)** for instant individual registration, or click **Register a Team** to register a team of 1–5 members.\n3. Track your registration, points, and notifications anytime in your **[Dashboard](/dashboard)**.\n\nIf you need help with team setup, reach us at **${email}** or **${phone}**.`;
+  }
+
+  if (/(bootcamp|workshop|program|course|training|learn|robotics|stem)/.test(q)) {
+    const list = (bootcamps.length ? bootcamps : events)
+      .slice(0, 4)
+      .map((e) => `- **${e.title}** (${e.event_type}) — ${fmtDate(e.start_date)} · ${e.location || address}`)
+      .join("\n");
+    return `${greetPrefix}Here are our active programs & trainings:\n${list}\n\nVisit **[Programs](/programs)** or **[Events](/events)** to view full details and apply!`;
+  }
+
+  if (/(certificate|verify|credential|badge|points|leaderboard)/.test(q)) {
+    return `${greetPrefix}Verified **TechBridge Certificates** are issued to participants who complete our hackathons, bootcamps, and workshops.\n- View your earned certificates in your **[Dashboard](/dashboard)**.\n- Verify any certificate number anytime on **[Verify Certificate](/verify)**.\n- Earn points and badges for participating and check your rank on the **[Leaderboard](/leaderboard)**.`;
+  }
+
+  if (/(mentor|mentorship|coach|book|guidance)/.test(q)) {
+    return `${greetPrefix}You can browse experienced engineers, researchers, and founders on our **[Mentors](/mentors)** page and book 1-on-1 mentorship sessions directly from your account.`;
+  }
+
+  if (/(contact|phone|whatsapp|email|call|address|office|location|support|help|admin)/.test(q)) {
+    return `${greetPrefix}You can reach the **TechBridge Cameroon** team anytime:\n- **Email:** ${email}\n- **Phone / WhatsApp:** ${phone}\n- **Location:** ${address}\n- **Direct Chat:** Send us a message anytime in **[Messages](/messages)** or via the **[Contact](/contact)** page.`;
+  }
+
+  return `${greetPrefix}Thank you for your question! I've logged it for the **TechBridge Support Team** in **${address}**.\n\nHere are quick links that may help right now:\n- **Next Hackathon:** **6th February 2027** — view & register on **[Events](/events)**\n- **Direct Support:** Email **${email}** or call/WhatsApp **${phone}**\n- **Community Q&A:** Post in the **[Forum](/forum)** or chat directly in **[Messages](/messages)**.`;
+}
+
+/**
+ * Ensures every registered user has an active Support conversation with TechBridge Admin
+ * so /messages is immediately usable for asking questions right after signup.
+ */
+export function ensureSupportConversationForUser(userId: string): {
+  conversationId: string;
+  supportUserId: string;
+} {
+  const db = loadLocalDb();
+  const nowIso = new Date().toISOString();
+  const supportAdmin =
+    db.users.find((u) => u.email.toLowerCase() === "bfozoh@gmail.com") ||
+    db.users.find((u) => isAuthorizedAdminEmail(u.email)) ||
+    db.users[0];
+  const mentorUser = db.users.find((u) => u.id !== userId && u.id !== supportAdmin?.id);
+  const peerId = supportAdmin && supportAdmin.id !== userId ? supportAdmin.id : mentorUser?.id || "11111111-1111-4111-8111-111111111111";
+
+  let conv = (db.conversations || []).find(
+    (c) => (c.user_a === userId && c.user_b === peerId) || (c.user_a === peerId && c.user_b === userId),
+  );
+
+  if (!conv) {
+    conv = {
+      id: uuid(),
+      user_a: userId,
+      user_b: peerId,
+      last_message_at: nowIso,
+      created_at: nowIso,
+    };
+    db.conversations.unshift(conv);
+    db.messages.push({
+      id: uuid(),
+      conversation_id: conv.id,
+      sender_id: peerId,
+      content:
+        "Welcome to TechBridge Cameroon! Feel free to ask any question here about the 6th February 2027 Hackathon, bootcamps, registration, or certificates — our team is happy to help.",
+      created_at: nowIso,
+      read_at: null,
+      attachment_path: null,
+      attachment_name: null,
+      attachment_type: null,
+      attachment_size: null,
+      edited_at: null,
+      deleted_at: null,
+    });
+    saveLocalDb(db);
+  }
+
+  return { conversationId: conv.id, supportUserId: peerId };
 }
 
 async function handleStorageRequest(url: URL, init?: RequestInit): Promise<Response> {
