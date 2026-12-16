@@ -195,8 +195,10 @@ const AccountSecurity = () => {
               </Badge>
             </div>
             <CardDescription>
-              Your Admin PIN is stored as a salted SHA-256 cryptographic digest and can never be viewed in plaintext.
-              Changing your PIN requires verifying your <strong>current 6-digit PIN</strong> first.
+              Required whenever an authorized System Administrator (<strong>bfozoh@gmail.com</strong>,{" "}
+              <strong>ajahbefere@gmail.com</strong>, or <strong>borisco4love@yahoo.com</strong>) enters{" "}
+              <code>/admin</code>. Your Admin PIN is stored as a salted SHA-256 cryptographic digest and can never be
+              viewed in plaintext. Changing your PIN requires verifying your <strong>current 6-digit PIN</strong> first.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-5">

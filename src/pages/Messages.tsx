@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import {
   buildSmartTechBridgeReply,
   ensureSupportConversationForUser,
+  isAuthorizedAdminEmail,
   loadLocalDb,
 } from "@/integrations/supabase/localBackend";
 import { useAuth } from "@/contexts/AuthContext";
@@ -351,7 +352,7 @@ const Messages = () => {
       if (peerId && content) {
         const db = loadLocalDb();
         const peerUser = db.users.find((u) => u.id === peerId);
-        if (peerUser && (peerUser.email === "bfozoh@gmail.com" || peerUser.email === "ajahbefere@gmail.com")) {
+        if (peerUser && isAuthorizedAdminEmail(peerUser.email)) {
           const autoReply = buildSmartTechBridgeReply(db, content, user);
           const { data: replyRow } = await supabase
             .from("messages")

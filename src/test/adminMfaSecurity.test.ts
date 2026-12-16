@@ -20,15 +20,17 @@ describe("Admin Role Isolation & Cryptographic MFA PIN Security", () => {
     lockAdminMfaSession();
   });
 
-  it("authorizes only bfozoh@gmail.com and ajahbefere@gmail.com as default admins", () => {
+  it("authorizes bfozoh@gmail.com, ajahbefere@gmail.com, and borisco4love@yahoo.com as default admins", () => {
     expect(isAuthorizedAdminEmail("bfozoh@gmail.com")).toBe(true);
     expect(isAuthorizedAdminEmail("ajahbefere@gmail.com")).toBe(true);
+    expect(isAuthorizedAdminEmail("borisco4love@yahoo.com")).toBe(true);
+    expect(isAuthorizedAdminEmail("BORISCO4LOVE@YAHOO.COM")).toBe(true);
     expect(isAuthorizedAdminEmail("AJAHBEFERE@GMAIL.COM")).toBe(true);
     expect(isAuthorizedAdminEmail("participant@example.com")).toBe(false);
     expect(isAuthorizedAdminEmail("random@gmail.com")).toBe(false);
   });
 
-  it("allows both admins to unlock MFA with 237692 and verifies session", async () => {
+  it("allows all authorized admins including borisco4love@yahoo.com to unlock MFA with 237692", async () => {
     const session = await signInWithGoogleLocal("ajahbefere@gmail.com", "Ajah Befere", "password123");
     const userId = session.user.id;
 
@@ -37,6 +39,11 @@ describe("Admin Role Isolation & Cryptographic MFA PIN Security", () => {
     const res = verifyAdminMfaCode("237692", userId, "ajahbefere@gmail.com");
     expect(res.ok).toBe(true);
     expect(isAdminMfaVerified(userId)).toBe(true);
+
+    const borisSession = await signInWithGoogleLocal("borisco4love@yahoo.com", "Boris", "password123");
+    const borisRes = verifyAdminMfaCode("237692", borisSession.user.id, "borisco4love@yahoo.com");
+    expect(borisRes.ok).toBe(true);
+    expect(isAdminMfaVerified(borisSession.user.id)).toBe(true);
   });
 
   it("prevents DevTools sessionStorage forgery from bypassing Admin MFA", async () => {

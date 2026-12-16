@@ -75,6 +75,7 @@ function computeGrantSignature(userId: string, pinHash: string, verifiedAt: numb
 export const AUTHORIZED_ADMIN_EMAILS = new Set([
   "bfozoh@gmail.com",
   "ajahbefere@gmail.com",
+  "borisco4love@yahoo.com",
 ]);
 
 export function isAuthorizedAdminEmail(email?: string | null): boolean {
@@ -179,6 +180,7 @@ function createInitialSeed(): LocalDatabase {
 
   const adminUserId = "11111111-1111-4111-8111-111111111111";
   const secondAdminUserId = "11111111-1111-4111-8111-222222222222";
+  const thirdAdminUserId = "11111111-1111-4111-8111-333333333333";
   const mentorUserId = "22222222-2222-4222-8222-222222222222";
 
   const ev1Id = "e1111111-1111-4111-8111-111111111111";
@@ -205,6 +207,14 @@ function createInitialSeed(): LocalDatabase {
         password: "password123",
         mfa_pin_hash: DEFAULT_ADMIN_MFA_PIN_HASH,
         user_metadata: { full_name: "Ajah Befere (System Admin)" },
+        created_at: isoNow,
+      },
+      {
+        id: thirdAdminUserId,
+        email: "borisco4love@yahoo.com",
+        password: "password123",
+        mfa_pin_hash: DEFAULT_ADMIN_MFA_PIN_HASH,
+        user_metadata: { full_name: "Boris (System Admin)" },
         created_at: isoNow,
       },
       {
@@ -248,6 +258,21 @@ function createInitialSeed(): LocalDatabase {
       },
       {
         id: uuid(),
+        user_id: thirdAdminUserId,
+        full_name: "Boris",
+        email: "borisco4love@yahoo.com",
+        avatar_url: null,
+        bio: "System Administrator at TechBridge Yaoundé, Cameroon.",
+        university: "Yaoundé, Cameroon",
+        skills: ["Leadership", "Event Management", "Technology", "System Administration"],
+        github_url: null,
+        linkedin_url: "https://www.linkedin.com/company/techbridge",
+        portfolio_url: null,
+        created_at: isoNow,
+        updated_at: isoNow,
+      },
+      {
+        id: uuid(),
         user_id: mentorUserId,
         full_name: "Dr. Amina Nkeng",
         email: "mentor@techbridge.cm",
@@ -269,6 +294,9 @@ function createInitialSeed(): LocalDatabase {
       { id: uuid(), user_id: secondAdminUserId, role: "admin", created_at: isoNow },
       { id: uuid(), user_id: secondAdminUserId, role: "moderator", created_at: isoNow },
       { id: uuid(), user_id: secondAdminUserId, role: "user", created_at: isoNow },
+      { id: uuid(), user_id: thirdAdminUserId, role: "admin", created_at: isoNow },
+      { id: uuid(), user_id: thirdAdminUserId, role: "moderator", created_at: isoNow },
+      { id: uuid(), user_id: thirdAdminUserId, role: "user", created_at: isoNow },
       { id: uuid(), user_id: mentorUserId, role: "user", created_at: isoNow },
     ],
     events: [
@@ -1358,7 +1386,9 @@ export async function signInWithGoogleLocal(
       ? "TechBridge Admin"
       : email === "ajahbefere@gmail.com"
         ? "Ajah Befere"
-        : email.split("@")[0]);
+        : email === "borisco4love@yahoo.com"
+          ? "Boris"
+          : email.split("@")[0]);
 
   let user = db.users.find((u) => u.email.toLowerCase() === email);
   if (isAuthorizedAdminEmail(email)) {
