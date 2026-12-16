@@ -2406,67 +2406,489 @@ async function handleFunctionsRequest(url: URL, init?: RequestInit): Promise<Res
   return jsonResponse({ ok: true }, 200);
 }
 
+const SITE_SERVICES = [
+  {
+    title: "Software Development",
+    desc: "End-to-end custom software solutions for businesses, from requirement analysis to deployment and maintenance.",
+  },
+  {
+    title: "Web Development",
+    desc: "Modern, responsive websites and web applications built with cutting-edge frameworks and best practices.",
+  },
+  {
+    title: "Mobile App Development",
+    desc: "Native and cross-platform mobile applications for iOS and Android with seamless user experiences.",
+  },
+  {
+    title: "Tech Consulting",
+    desc: "Strategic technology advisory services to help organizations make informed digital transformation decisions.",
+  },
+  {
+    title: "Digital Training",
+    desc: "Customized corporate training programs in programming, cloud computing, AI/ML, and emerging technologies.",
+  },
+  {
+    title: "Hackathon Organization",
+    desc: "Full-service hackathon planning and execution for universities, corporates, and government institutions.",
+  },
+] as const;
+
+const STOP_WORDS = new Set([
+  "a", "an", "the", "is", "are", "was", "were", "be", "been", "to", "of", "in", "on", "at", "for",
+  "with", "about", "by", "from", "as", "into", "or", "and", "but", "not", "do", "does", "did",
+  "can", "could", "will", "would", "should", "what", "when", "where", "who", "how", "why", "which",
+  "tell", "me", "us", "you", "your", "our", "we", "i", "my", "please", "any", "there", "this",
+  "that", "it", "they", "them", "have", "has", "get", "know", "info", "information", "details",
+  "le", "la", "les", "un", "une", "des", "de", "du", "et", "ou", "est", "sont", "pour", "sur", "dans",
+]);
+
+function stripHtmlTags(html?: string | null): string {
+  return String(html || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+}
+
+function tokenizeSiteText(text: string): string[] {
+  return text
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9\s-]/g, " ")
+    .split(/\s+/)
+    .filter((w) => w.length >= 2 && !STOP_WORDS.has(w));
+}
+
+function fmtSiteDate(iso?: string | null): string {
+  if (!iso) return "TBA";
+  return new Date(iso).toLocaleDateString("en-US", {
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
+interface SiteDoc {
+  id: string;
+  kind: "event" | "blog" | "mentor" | "project" | "forum" | "service" | "about" | "contact" | "certificate";
+  title: string;
+  searchText: string;
+  keywords: string[];
+  render: (qLower: string) => string;
+}
+
 /**
- * Generates accurate, live-database-aware answers for TechBridge registered users asking questions in chat.
+ * Strictly site-grounded Q&A engine: builds a live index exclusively from TechBridge's
+ * current database records (events, programs, categories, fees, prizes, judges, sponsors, rules,
+ * payment methods, mentors, blog posts, projects, forum threads, site settings) and static pages (/services, /about).
+ * Never invents off-site facts or returns generic boilerplate for unrelated questions.
  */
 export function buildSmartTechBridgeReply(
   db: LocalDatabase,
   rawQuestion: string,
-  currentUser?: AnyRecord | null,
+  _currentUser?: AnyRecord | null,
 ): string {
-  const q = String(rawQuestion || "").trim().toLowerCase();
+  const trimmed = String(rawQuestion || "").trim();
+  const qLower = trimmed.toLowerCase();
   const gs = db.site_settings?.[0] || DEFAULT_CONTACT;
   const email = gs.contact_email || DEFAULT_CONTACT.contact_email;
   const phone = gs.contact_phone || DEFAULT_CONTACT.contact_phone;
   const address = gs.office_address || DEFAULT_CONTACT.office_address;
-  const firstName =
-    currentUser?.user_metadata?.full_name?.split(" ")[0] ||
-    currentUser?.email?.split("@")[0] ||
-    "";
-  const greetPrefix = firstName ? `Hi **${firstName}**! ` : "Hello! ";
 
-  const events = (db.events || []).filter((e) => e.status === "published" || e.status === "ongoing");
-  const hackathon = events.find((e) => e.event_type === "hackathon") || events[0];
-  const bootcamps = events.filter((e) => e.event_type === "bootcamp");
-  const fmtDate = (iso?: string | null) =>
-    iso ? new Date(iso).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : "TBA";
+  const events = (db.events || []).filter((e) =>
+    ["published", "ongoing", "completed"].includes(String(e.status || "")),
+  );
 
-  if (!q || /^(hi|hello|hey|bonjour|salut|good morning|good afternoon|good evening)\b/.test(q)) {
-    return `${greetPrefix}Welcome to **TechBridge Cameroon (${address})**. Ask me anything about:\n- **Next Hackathon** (${hackathon ? `${hackathon.title} — **${fmtDate(hackathon.start_date)}**` : "February 6, 2027"})\n- **How to register** (1-click Individual or Team registration)\n- **Bootcamps & Workshops**\n- **Certificates, Mentors, or Direct Support** (${phone} / ${email})`;
-  }
-
-  if (/(hackathon|date|when|february|feb|2027|deadline|prize|prizes|venue|where)/.test(q)) {
-    const startStr = hackathon ? fmtDate(hackathon.start_date) : "February 6, 2027";
-    const endStr = hackathon?.end_date ? fmtDate(hackathon.end_date) : "February 8, 2027";
-    const deadlineStr = hackathon?.registration_deadline ? fmtDate(hackathon.registration_deadline) : "February 1, 2027";
-    return `${greetPrefix}Here are the official details for **${hackathon?.title || "TechBridge Cameroon National Innovation Hackathon 2027"}**:\n- **Date:** **${startStr}** – **${endStr}**\n- **Registration Deadline:** ${deadlineStr}\n- **Venue:** ${hackathon?.venue || "Yaoundé Conference Centre, Yaoundé, Cameroon"} (Hybrid)\n- **Entry Fee:** Free / Sponsored entry\n- **Team Size:** 1–5 members (both individual & team registration supported)\n- **Prizes:** 1st Place 500,000 FCFA + Incubation & Certificates; 2nd Place 250,000 FCFA + Mentorship\n\nOpen the **[Events](/events)** page to register in 1 click or register your team!`;
-  }
-
-  if (/(register|registration|sign up|join|team|apply|how to)/.test(q)) {
-    return `${greetPrefix}Registering for an event is quick and free:\n1. Go to the **[Events](/events)** page and open the event you want (such as the **February 6, 2027 Hackathon**).\n2. Click **Register Now (1-Click)** for instant individual registration, or click **Register a Team** to register a team of 1–5 members.\n3. Track your registration, points, and notifications anytime in your **[Dashboard](/dashboard)**.\n\nIf you need help with team setup, reach us at **${email}** or **${phone}**.`;
-  }
-
-  if (/(bootcamp|workshop|program|course|training|learn|robotics|stem)/.test(q)) {
-    const list = (bootcamps.length ? bootcamps : events)
-      .slice(0, 4)
-      .map((e) => `- **${e.title}** (${e.event_type}) — ${fmtDate(e.start_date)} · ${e.location || address}`)
+  // Brief greetings: show only real topics currently published on the site
+  if (!trimmed || /^(hi|hello|hey|bonjour|salut|good morning|good afternoon|good evening)[!.?]*$/i.test(trimmed)) {
+    const eventTitles = events
+      .slice(0, 3)
+      .map((e) => `- **${e.title}** (${fmtSiteDate(e.start_date)}) — [View](/events/${e.slug})`)
       .join("\n");
-    return `${greetPrefix}Here are our active programs & trainings:\n${list}\n\nVisit **[Programs](/programs)** or **[Events](/events)** to view full details and apply!`;
+    return `Ask me anything based on what is published on the **TechBridge** site:\n${eventTitles}\n- **Services** ([/services](/services)), **Mentors** ([/mentors](/mentors)), **Certificates** ([/verify](/verify)), **About & Mission** ([/about](/about)), or **Contact** (${email} · ${phone}).`;
   }
 
-  if (/(certificate|verify|credential|badge|points|leaderboard)/.test(q)) {
-    return `${greetPrefix}Verified **TechBridge Certificates** are issued to participants who complete our hackathons, bootcamps, and workshops.\n- View your earned certificates in your **[Dashboard](/dashboard)**.\n- Verify any certificate number anytime on **[Verify Certificate](/verify)**.\n- Earn points and badges for participating and check your rank on the **[Leaderboard](/leaderboard)**.`;
+  const docs: SiteDoc[] = [];
+
+  // 1. Index every live Event (including programs, categories, fees, prizes, rules, timeline, judges, sponsors, payments, FAQs)
+  for (const ev of events) {
+    const programs = (db.event_programs || []).filter((p) => p.event_id === ev.id);
+    const categories = (db.event_categories || []).filter((c) => c.event_id === ev.id && c.is_active !== false);
+    const catIds = new Set(categories.map((c) => c.id));
+    const feeTiers = (db.category_fee_tiers || []).filter((t) => catIds.has(t.category_id));
+    const prizes: Array<{ place?: string; reward?: string }> = Array.isArray(ev.prizes) ? ev.prizes : [];
+    const rules: string[] = Array.isArray(ev.rules) ? ev.rules : [];
+    const timeline: Array<{ date?: string; title?: string }> = Array.isArray(ev.timeline) ? ev.timeline : [];
+    const judges: Array<{ name?: string; title?: string }> = Array.isArray(ev.judges) ? ev.judges : [];
+    const sponsors: Array<{ name?: string; tier?: string }> = Array.isArray(ev.sponsors) ? ev.sponsors : [];
+    const payments: Array<{ method?: string; account_name?: string; account_number?: string; note?: string }> =
+      Array.isArray(ev.payment_instructions) ? ev.payment_instructions : [];
+    const faqs: Array<{ question?: string; answer?: string }> = Array.isArray(ev.faqs) ? ev.faqs : [];
+
+    const plainDesc = stripHtmlTags(ev.description);
+    const searchBlob = [
+      ev.title,
+      ev.event_type,
+      ev.theme,
+      ev.overview,
+      plainDesc,
+      ev.venue,
+      ev.location,
+      ev.event_mode,
+      ev.participation_mode,
+      ...(ev.tags || []),
+      ...programs.map((p) => `${p.name} ${p.description || ""}`),
+      ...categories.map((c) => `${c.name} ${c.description || ""} ${c.eligibility || ""}`),
+      ...feeTiers.map((f) => `${f.label} ${f.amount} ${f.currency}`),
+      ...prizes.map((p) => `${p.place} ${p.reward}`),
+      ...rules,
+      ...timeline.map((t) => `${t.date} ${t.title}`),
+      ...judges.map((j) => `${j.name} ${j.title}`),
+      ...sponsors.map((s) => `${s.name} ${s.tier}`),
+      ...payments.map((p) => `${p.method} ${p.account_name} ${p.account_number} ${p.note}`),
+      ...faqs.map((f) => `${f.question} ${f.answer}`),
+    ]
+      .filter(Boolean)
+      .join(" ");
+
+    const eventKeywords = [
+      ev.event_type,
+      ...(ev.tags || []),
+      "event",
+      "events",
+      "register",
+      "registration",
+      "date",
+      "deadline",
+      "venue",
+      "location",
+      ...(prizes.length ? ["prize", "prizes", "reward", "fcfa", "win"] : []),
+      ...(rules.length ? ["rule", "rules", "team", "size", "members"] : []),
+      ...(judges.length ? ["judge", "judges", "judging"] : []),
+      ...(sponsors.length ? ["sponsor", "sponsors", "partner"] : []),
+      ...(payments.length ? ["pay", "payment", "mtn", "orange", "money", "mobile", "fee", "cost", "price", "free"] : ["fee", "cost", "price", "free"]),
+      ...(programs.length ? ["track", "tracks", "program", "programs"] : []),
+      ...(categories.length ? ["category", "categories", "school", "university", "eligibility"] : []),
+      ...(timeline.length ? ["timeline", "schedule", "phase"] : []),
+    ].map((k) => String(k || "").toLowerCase());
+
+    docs.push({
+      id: `event:${ev.id}`,
+      kind: "event",
+      title: ev.title,
+      searchText: searchBlob,
+      keywords: eventKeywords,
+      render: (ql) => {
+        // Direct FAQ match first
+        for (const faq of faqs) {
+          const faqTokens = tokenizeSiteText(faq.question || "");
+          const qTokens = tokenizeSiteText(ql);
+          const overlap = qTokens.filter((t) => faqTokens.includes(t)).length;
+          if (overlap >= 2 && faq.answer) {
+            return `From **${ev.title}** FAQ:\n- **Q:** ${faq.question}\n- **A:** ${faq.answer}\n\n[Open event page](/events/${ev.slug})`;
+          }
+        }
+
+        // Targeted field answers based on what the user specifically asked about this event
+        const sections: string[] = [];
+        const askedPrizes = /(prize|prizes|reward|win|fcfa|award)/.test(ql);
+        const askedRules = /(rule|rules|requirement|members|team size|allowed)/.test(ql);
+        const askedJudges = /(judge|judges|jury)/.test(ql);
+        const askedSponsors = /(sponsor|sponsors|d-tech|partner)/.test(ql);
+        const askedPayment = /(pay|payment|mtn|orange|money|fee|cost|price|free|how much)/.test(ql);
+        const askedTracks = /(track|tracks|category|categories|eligib|school|university)/.test(ql);
+        const askedTimeline = /(timeline|schedule|phase|deadline|date|when|start|end)/.test(ql);
+        const askedRegister = /(register|registration|sign up|join|apply|team)/.test(ql);
+
+        if (askedPrizes && prizes.length) {
+          sections.push(
+            `**Prizes for ${ev.title}:**\n` +
+              prizes.map((p) => `- **${p.place}:** ${p.reward}`).join("\n"),
+          );
+        }
+        if (askedJudges && judges.length) {
+          sections.push(
+            `**Judges listed for ${ev.title}:**\n` +
+              judges.map((j) => `- **${j.name}**${j.title ? ` — ${j.title}` : ""}`).join("\n"),
+          );
+        }
+        if (askedSponsors && sponsors.length) {
+          sections.push(
+            `**Sponsors listed for ${ev.title}:**\n` +
+              sponsors.map((s) => `- **${s.name}**${s.tier ? ` (${s.tier})` : ""}`).join("\n"),
+          );
+        }
+        if (askedPayment) {
+          const feeLine =
+            feeTiers.length > 0
+              ? feeTiers
+                  .map((f) => `- **${f.label}:** ${Number(f.amount || 0) === 0 ? "Free (0 " + (f.currency || "FCFA") + ")" : `${f.amount} ${f.currency || "FCFA"}`}`)
+                  .join("\n")
+              : `- **Registration Fee:** ${Number(ev.registration_fee || 0) === 0 ? "Free" : ev.registration_fee}`;
+          const payLines =
+            payments.length > 0
+              ? `\n**Payment Methods on Site:**\n` +
+                payments
+                  .map(
+                    (p) =>
+                      `- **${p.method}** — ${p.account_name} (${p.account_number})${p.note ? ` · ${p.note}` : ""}`,
+                  )
+                  .join("\n")
+              : "";
+          sections.push(`**Fees & Payment for ${ev.title}:**\n${feeLine}${payLines}`);
+        }
+        if (askedRules && rules.length) {
+          sections.push(`**Rules for ${ev.title}:**\n` + rules.map((r) => `- ${r}`).join("\n"));
+        }
+        if (askedTracks && (programs.length || categories.length)) {
+          const progBlock = programs.length
+            ? `**Tracks / Programs:**\n` +
+              programs
+                .map((p) => `- **${p.name}**${p.description ? `: ${p.description}` : ""}${p.capacity ? ` (${p.capacity} spots)` : ""}`)
+                .join("\n")
+            : "";
+          const catBlock = categories.length
+            ? `**Categories:**\n` +
+              categories
+                .map(
+                  (c) =>
+                    `- **${c.name}** (${c.min_team_size}–${c.max_team_size} members)${c.eligibility ? ` — ${c.eligibility}` : ""}`,
+                )
+                .join("\n")
+            : "";
+          sections.push([progBlock, catBlock].filter(Boolean).join("\n\n"));
+        }
+        if (askedTimeline) {
+          const dateLines = [
+            `- **Start Date:** ${fmtSiteDate(ev.start_date)}`,
+            ev.end_date && ev.end_date !== ev.start_date ? `- **End Date:** ${fmtSiteDate(ev.end_date)}` : null,
+            ev.registration_deadline ? `- **Registration Deadline:** ${fmtSiteDate(ev.registration_deadline)}` : null,
+            ev.venue || ev.location ? `- **Venue:** ${ev.venue || ev.location}` : null,
+          ]
+            .filter(Boolean)
+            .join("\n");
+          const tlBlock = timeline.length
+            ? `\n**Timeline:**\n` + timeline.map((t) => `- **${t.date}:** ${t.title}`).join("\n")
+            : "";
+          sections.push(`**Dates & Schedule for ${ev.title}:**\n${dateLines}${tlBlock}`);
+        }
+        if (askedRegister) {
+          const regMode =
+            ev.participation_mode === "both"
+              ? "Supports both **1-Click Individual Registration** and **Team Registration**."
+              : ev.participation_mode === "team"
+                ? "Team Registration."
+                : "1-Click Individual Registration.";
+          sections.push(
+            `**Registration for ${ev.title}:**\n- **Status:** ${ev.registration_open ? "Open" : "Closed"}\n- **Mode:** ${regMode}\n- **Deadline:** ${fmtSiteDate(ev.registration_deadline)}\n- **Capacity:** ${ev.max_participants ?? "Open"} participants\n- Register directly at **[${ev.title}](/events/${ev.slug})**.`,
+          );
+        }
+
+        if (sections.length > 0) {
+          return `${sections.join("\n\n")}\n\n[View full event details](/events/${ev.slug})`;
+        }
+
+        // Default complete factual summary of this exact event
+        return [
+          `**${ev.title}** (${ev.event_type})`,
+          `- **Date:** ${fmtSiteDate(ev.start_date)}${ev.end_date && ev.end_date !== ev.start_date ? ` – ${fmtSiteDate(ev.end_date)}` : ""}`,
+          ev.registration_deadline ? `- **Registration Deadline:** ${fmtSiteDate(ev.registration_deadline)}` : null,
+          `- **Location / Venue:** ${ev.venue || ev.location || (ev.is_virtual ? "Online" : "TBA")} (${ev.event_mode || "onsite"})`,
+          ev.max_participants ? `- **Capacity:** ${ev.max_participants} participants` : null,
+          `- **Fee:** ${Number(ev.registration_fee || 0) === 0 ? "Free / Sponsored" : ev.registration_fee}`,
+          ev.overview || plainDesc ? `\n${ev.overview || plainDesc}` : null,
+          `\n[Open event & register](/events/${ev.slug})`,
+        ]
+          .filter(Boolean)
+          .join("\n");
+      },
+    });
   }
 
-  if (/(mentor|mentorship|coach|book|guidance)/.test(q)) {
-    return `${greetPrefix}You can browse experienced engineers, researchers, and founders on our **[Mentors](/mentors)** page and book 1-on-1 mentorship sessions directly from your account.`;
+  // 2. Index Mentors from db.mentor_profiles + db.profiles
+  const activeMentors = (db.mentor_profiles || []).filter((m) => m.is_active !== false);
+  if (activeMentors.length > 0) {
+    const mentorListText = activeMentors
+      .map((m) => {
+        const prof = (db.profiles || []).find((p) => p.user_id === m.user_id);
+        const name = prof?.full_name || "TechBridge Mentor";
+        return `- **${name}** — ${m.title}${m.company ? ` (${m.company})` : ""}${m.years_experience ? ` · ${m.years_experience} yrs experience` : ""}${m.expertise?.length ? `\n  *Expertise:* ${m.expertise.join(", ")}` : ""}`;
+      })
+      .join("\n");
+    const mentorSearch = activeMentors
+      .map((m) => {
+        const prof = (db.profiles || []).find((p) => p.user_id === m.user_id);
+        return `${prof?.full_name || ""} ${m.title} ${m.company} ${m.bio} ${(m.expertise || []).join(" ")}`;
+      })
+      .join(" ");
+    docs.push({
+      id: "mentors",
+      kind: "mentor",
+      title: "TechBridge Mentors",
+      searchText: mentorSearch,
+      keywords: ["mentor", "mentors", "mentorship", "coach", "session", "book", "amina", "nkeng"],
+      render: () =>
+        `**Active Mentors listed on TechBridge:**\n${mentorListText}\n\nBook a mentorship session on the **[Mentors](/mentors)** page.`,
+    });
   }
 
-  if (/(contact|phone|whatsapp|email|call|address|office|location|support|help|admin)/.test(q)) {
-    return `${greetPrefix}You can reach the **TechBridge Cameroon** team anytime:\n- **Email:** ${email}\n- **Phone / WhatsApp:** ${phone}\n- **Location:** ${address}\n- **Direct Chat:** Send us a message anytime in **[Messages](/messages)** or via the **[Contact](/contact)** page.`;
+  // 3. Index Blog Posts from db.blog_posts
+  for (const post of (db.blog_posts || []).filter((p) => p.status === "published")) {
+    const excerpt = post.excerpt || stripHtmlTags(post.content).slice(0, 220);
+    docs.push({
+      id: `blog:${post.id}`,
+      kind: "blog",
+      title: post.title,
+      searchText: `${post.title} ${excerpt} ${stripHtmlTags(post.content)} ${(post.tags || []).join(" ")}`,
+      keywords: ["blog", "article", "post", "news", ...(post.tags || []).map((t: string) => t.toLowerCase())],
+      render: () =>
+        `**Blog Post:** [${post.title}](/blog/${post.slug})\n${excerpt}\n\nRead the full article at **[Blog](/blog/${post.slug})**.`,
+    });
   }
 
-  return `${greetPrefix}Thank you for your question! I've logged it for the **TechBridge Support Team** in **${address}**.\n\nHere are quick links that may help right now:\n- **Next Hackathon:** **6th February 2027** — view & register on **[Events](/events)**\n- **Direct Support:** Email **${email}** or call/WhatsApp **${phone}**\n- **Community Q&A:** Post in the **[Forum](/forum)** or chat directly in **[Messages](/messages)**.`;
+  // 4. Index Projects from db.projects
+  for (const proj of db.projects || []) {
+    docs.push({
+      id: `project:${proj.id}`,
+      kind: "project",
+      title: proj.title || "TechBridge Project",
+      searchText: `${proj.title || ""} ${proj.tagline || ""} ${proj.description || ""} ${(proj.tech_stack || []).join(" ")}`,
+      keywords: ["project", "projects", "showcase", "submission", ...(proj.tech_stack || []).map((t: string) => String(t).toLowerCase())],
+      render: () =>
+        `**Project:** ${proj.title}${proj.tagline ? ` — ${proj.tagline}` : ""}\n${proj.description || ""}\n\nBrowse projects at **[/projects](/projects)**.`,
+    });
+  }
+
+  // 5. Index Forum Categories & Threads
+  if ((db.forum_categories || []).length > 0 || (db.forum_threads || []).length > 0) {
+    const catList = (db.forum_categories || [])
+      .map((c) => `- **${c.name}:** ${c.description}`)
+      .join("\n");
+    const threadList = (db.forum_threads || [])
+      .slice(0, 3)
+      .map((t) => `- **${t.title}** — ${String(t.content || "").slice(0, 140)}`)
+      .join("\n");
+    docs.push({
+      id: "forum",
+      kind: "forum",
+      title: "Community Forum",
+      searchText: `${catList} ${threadList}`,
+      keywords: ["forum", "community", "discussion", "teammates", "thread", "post"],
+      render: () =>
+        `**TechBridge Community Forum ([/forum](/forum)):**\n${catList}${threadList ? `\n\n**Recent Threads:**\n${threadList}` : ""}`,
+    });
+  }
+
+  // 6. Index Services page (/services)
+  docs.push({
+    id: "services",
+    kind: "service",
+    title: "TechBridge Services",
+    searchText: SITE_SERVICES.map((s) => `${s.title} ${s.desc}`).join(" "),
+    keywords: ["service", "services", "consulting", "software", "web", "mobile", "app", "quote", "corporate", "training"],
+    render: () =>
+      `**Services listed on TechBridge ([/services](/services)):**\n` +
+      SITE_SERVICES.map((s) => `- **${s.title}:** ${s.desc}`).join("\n") +
+      `\n\nRequest a quote via **[/contact](/contact)** (${email} · ${phone}).`,
+  });
+
+  // 7. Index About / Mission / Vision / Story (from db.site_settings)
+  const aboutMission = gs.about_mission || "";
+  const aboutVision = gs.about_vision || "";
+  const aboutTagline = gs.about_hero_tagline || "";
+  const aboutStory = stripHtmlTags(gs.about_story);
+  docs.push({
+    id: "about",
+    kind: "about",
+    title: "About TechBridge",
+    searchText: `${aboutTagline} ${aboutMission} ${aboutVision} ${aboutStory}`,
+    keywords: ["about", "mission", "vision", "story", "techbridge", "organization", "who", "ngo"],
+    render: () =>
+      [
+        `**About TechBridge ([/about](/about)):**`,
+        aboutTagline ? aboutTagline : null,
+        aboutMission ? `- **Mission:** ${aboutMission}` : null,
+        aboutVision ? `- **Vision:** ${aboutVision}` : null,
+        aboutStory ? `- **Our Story:** ${aboutStory}` : null,
+      ]
+        .filter(Boolean)
+        .join("\n"),
+  });
+
+  // 8. Index Contact details (from db.site_settings)
+  docs.push({
+    id: "contact",
+    kind: "contact",
+    title: "TechBridge Contact Details",
+    searchText: `${email} ${phone} ${address} ${gs.github_url || ""} ${gs.linkedin_url || ""} ${gs.twitter_url || ""} ${gs.youtube_url || ""}`,
+    keywords: ["contact", "email", "phone", "whatsapp", "call", "number", "address", "office", "location", "yaounde", "cameroon", "support", "reach", "social"],
+    render: () =>
+      `**TechBridge Contact Details ([/contact](/contact)):**\n- **Email:** ${email}\n- **Phone / WhatsApp:** ${phone}\n- **Office Location:** ${address}${gs.github_url ? `\n- **GitHub:** ${gs.github_url}` : ""}`,
+  });
+
+  // 9. Index Certificates & Verification
+  const certCount = (db.certificates || []).length;
+  docs.push({
+    id: "certificates",
+    kind: "certificate",
+    title: "Certificates & Verification",
+    searchText: `TechBridge certificates verification verify certificate number dashboard auto issue ${certCount}`,
+    keywords: ["certificate", "certificates", "verify", "verification", "credential", "badge", "badges", "points", "leaderboard"],
+    render: () =>
+      `**TechBridge Certificates & Verification:**\n- Participants who complete TechBridge events are issued verified certificates viewable in **[Dashboard](/dashboard)**.\n- Any certificate number can be verified publicly at **[/verify](/verify)**.\n- Points and badges earned from events are displayed on the **[Leaderboard](/leaderboard)**.`,
+  });
+
+  // Special case: user asks to list all events / bootcamps / programs
+  if (/(all events|list events|upcoming events|what events|available events|what programs|all programs)/.test(qLower)) {
+    const summary = events
+      .map(
+        (e) =>
+          `- **[${e.title}](/events/${e.slug})** (${e.event_type}) — **${fmtSiteDate(e.start_date)}** · ${e.location || "Online"}`,
+      )
+      .join("\n");
+    return `**Published Events & Programs on TechBridge:**\n${summary}\n\nSee full schedule and filters on **[/events](/events)**.`;
+  }
+
+  // Score every site document strictly against the user's question tokens
+  const qTokens = tokenizeSiteText(trimmed);
+  if (qTokens.length === 0) {
+    return `I can only answer questions using information published on the **TechBridge** site. Try asking about a specific event (such as the **February 6, 2027 Hackathon** or our **Bootcamps**), registration, prizes, mentors, services, or contact details.`;
+  }
+
+  const scored = docs
+    .map((doc) => {
+      const titleTokens = new Set(tokenizeSiteText(doc.title));
+      const bodyTokens = new Set(tokenizeSiteText(doc.searchText));
+      const kwSet = new Set(doc.keywords);
+      let score = 0;
+
+      for (const tok of qTokens) {
+        if (titleTokens.has(tok)) score += 5;
+        if (kwSet.has(tok)) score += 4;
+        if (bodyTokens.has(tok)) score += 2;
+        else if (tok.length >= 4 && doc.searchText.toLowerCase().includes(tok)) score += 1.5;
+      }
+
+      // Boost exact event type match (hackathon / bootcamp / workshop)
+      if (doc.kind === "event") {
+        if (qLower.includes("hackathon") && doc.keywords.includes("hackathon")) score += 6;
+        if (qLower.includes("bootcamp") && doc.keywords.includes("bootcamp")) score += 6;
+        if ((qLower.includes("workshop") || qLower.includes("robotics") || qLower.includes("stem")) && doc.keywords.includes("workshop")) score += 6;
+      }
+
+      return { doc, score };
+    })
+    .filter((item) => item.score >= 3)
+    .sort((a, b) => b.score - a.score);
+
+  if (scored.length === 0) {
+    return `I could not find information about **"${trimmed}"** on the **TechBridge** site. I only answer questions based on content published on this website (events, bootcamps, the February 6, 2027 Hackathon, registration, services, mentors, certificates, and contact details).\n\nFor anything not listed on the site, please contact our team directly at **${email}** or **${phone}**.`;
+  }
+
+  // Return the top matched site document (plus a second closely-scored distinct document if clearly relevant)
+  const top = scored[0];
+  if (scored.length > 1 && scored[1].score >= top.score * 0.85 && scored[1].doc.kind !== top.doc.kind) {
+    return `${top.doc.render(qLower)}\n\n---\n\n${scored[1].doc.render(qLower)}`;
+  }
+
+  return top.doc.render(qLower);
 }
 
 /**
