@@ -54,7 +54,7 @@ const Programs = () => {
               position: i + 1,
               name: p.title,
               description: stripHtml(p.description) || undefined,
-              url: `https://techbridgehub.lovable.app/events/${p.slug}`,
+              url: `https://techbridge-platform-seven.vercel.app/events/${p.slug}`,
               provider: { "@type": "Organization", name: "TechBridge" },
             })),
           },

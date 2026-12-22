@@ -9,7 +9,7 @@ export async function sendRegistrationEmail(registrationId: string): Promise<boo
         type: "team_registration",
         data: {
           registrationId,
-          origin: typeof window !== "undefined" ? window.location.origin : "https://techbridgehub.lovable.app",
+          origin: typeof window !== "undefined" ? window.location.origin : "https://techbridge-platform-seven.vercel.app",
         },
       },
     });

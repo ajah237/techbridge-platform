@@ -1,5 +1,5 @@
 // Helpers for building schema.org BreadcrumbList JSON-LD nodes.
-const SITE = "https://techbridgehub.lovable.app";
+import { SITE_URL } from "@/lib/siteConfig";
 
 export type Crumb = { name: string; path: string };
 
@@ -9,7 +9,7 @@ export const breadcrumbList = (crumbs: Crumb[]) => ({
     "@type": "ListItem",
     position: i + 1,
     name: c.name,
-    item: `${SITE}${c.path.startsWith("/") ? c.path : `/${c.path}`}`,
+    item: `${SITE_URL}${c.path.startsWith("/") ? c.path : `/${c.path}`}`,
   })),
 });
 
@@ -20,7 +20,6 @@ export const withBreadcrumbs = (
 ) => ({
   "@context": "https://schema.org",
   "@graph": [
-    // strip @context from nested node
     Object.fromEntries(Object.entries(primary).filter(([k]) => k !== "@context")),
     breadcrumbList(crumbs),
   ],

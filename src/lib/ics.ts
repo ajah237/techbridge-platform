@@ -33,7 +33,7 @@ export function buildIcs({ uid, title, description, location, startDate, endDate
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
     "BEGIN:VEVENT",
-    `UID:${sanitizeUid(uid)}@techbridgehub.lovable.app`,
+    `UID:${sanitizeUid(uid)}@techbridge-platform-seven.vercel.app`,
     `DTSTAMP:${fmt(new Date())}`,
     `DTSTART:${fmt(dtstart)}`,
     `DTEND:${fmt(dtend)}`,

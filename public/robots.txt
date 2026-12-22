@@ -1,3 +1,9 @@
+User-agent: Googlebot
+Allow: /
+
+User-agent: Bingbot
+Allow: /
+
 User-agent: Twitterbot
 Allow: /
 
@@ -19,4 +25,4 @@ Disallow: /certificate/
 Disallow: /reset-password
 Disallow: /unsubscribe
 
-Sitemap: https://techbridgehub.lovable.app/sitemap.xml
+Sitemap: https://techbridge-platform-seven.vercel.app/sitemap.xml

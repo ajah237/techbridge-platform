@@ -95,7 +95,7 @@ const Install = () => {
                 <h3 className="font-heading font-semibold">Android & Desktop (Chrome / Edge)</h3>
               </div>
               <ol className="text-sm text-muted-foreground space-y-1.5 list-decimal pl-5">
-                <li>Open <strong>techbridgehub.lovable.app</strong> in Chrome or Edge.</li>
+                <li>Open <strong>techbridge-platform-seven.vercel.app</strong> in Chrome or Edge.</li>
                 <li>Tap the menu (⋮) in the top-right corner.</li>
                 <li>Choose <strong>"Install app"</strong> or <strong>"Add to Home screen"</strong>.</li>
                 <li>Confirm — TechBridge will appear in your app drawer.</li>
@@ -110,7 +110,7 @@ const Install = () => {
                 <h3 className="font-heading font-semibold">iPhone & iPad (Safari)</h3>
               </div>
               <ol className="text-sm text-muted-foreground space-y-1.5 list-decimal pl-5">
-                <li>Open <strong>techbridgehub.lovable.app</strong> in Safari (not Chrome).</li>
+                <li>Open <strong>techbridge-platform-seven.vercel.app</strong> in Safari (not Chrome).</li>
                 <li>Tap the <strong>Share</strong> button (the square with an upward arrow).</li>
                 <li>Scroll down and tap <strong>"Add to Home Screen"</strong>.</li>
                 <li>Tap <strong>"Add"</strong> in the top-right corner.</li>

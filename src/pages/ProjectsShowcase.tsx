@@ -87,7 +87,7 @@ const ProjectsShowcase = () => {
           {
             "@type": "CollectionPage",
             name: "Projects Showcase",
-            url: "https://techbridgehub.lovable.app/projects",
+            url: "https://techbridge-platform-seven.vercel.app/projects",
           },
           [ { name: "Home", path: "/" }, { name: "Projects", path: "/projects" } ],
         )}

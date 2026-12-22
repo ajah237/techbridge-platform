@@ -1,4 +1,5 @@
 import { Helmet } from "react-helmet-async";
+import { SITE_URL } from "@/lib/siteConfig";
 
 interface SEOProps {
   title?: string;
@@ -17,8 +18,8 @@ interface SEOProps {
 }
 
 const SITE = "TechBridge";
-const DEFAULT_DESC = "Join hackathons, bootcamps, and workshops. Build skills, win prizes, and connect with the tech community across Africa.";
-const SITE_URL = "https://techbridgehub.lovable.app";
+const DEFAULT_DESC =
+  "TechBridge Cameroon — Join hackathons (Next Hackathon: Feb 6, 2027), bootcamps, and STEM workshops in Yaoundé, Cameroon and across Africa.";
 const DEFAULT_IMG = `${SITE_URL}/pwa-icon-512.png`;
 
 /** Sitewide identity nodes emitted on every public page. */
@@ -29,20 +30,36 @@ const organizationNode = {
   "@type": "Organization",
   "@id": ORGANIZATION_ID,
   name: SITE,
-  alternateName: "TechBridge Hub",
+  alternateName: ["TechBridge Cameroon", "TechBridge Hub"],
   url: `${SITE_URL}/`,
+  email: "bfozoh@gmail.com",
+  telephone: "+237 6 92 16 96 74",
+  address: {
+    "@type": "PostalAddress",
+    addressLocality: "Yaoundé",
+    addressCountry: "CM",
+  },
   logo: {
     "@type": "ImageObject",
     url: `${SITE_URL}/pwa-icon-512.png`,
     width: 512,
     height: 512,
   },
+  sameAs: [
+    "https://github.com/ajah237/techbridge-platform",
+    "https://www.linkedin.com/company/techbridge",
+    "https://twitter.com/techbridge",
+    "https://www.youtube.com/@techbridge",
+  ],
   description:
-    "Tech NGO empowering innovators through hackathons, bootcamps, internships, and digital skills training.",
+    "TechBridge empowers innovators in Yaoundé, Cameroon and across Africa through hackathons, bootcamps, internships, mentorship, and digital skills training.",
   contactPoint: [
     {
       "@type": "ContactPoint",
       contactType: "customer support",
+      email: "bfozoh@gmail.com",
+      telephone: "+237 6 92 16 96 74",
+      areaServed: ["CM", "Africa"],
       url: `${SITE_URL}/contact`,
       availableLanguage: ["en", "fr"],
     },
@@ -104,7 +121,6 @@ const SEO = ({
   tags,
   imageAlt,
 }: SEOProps) => {
-  // Avoid double-branding when the page title already contains the brand name.
   const fullTitle = title
     ? (title.toLowerCase().includes(SITE.toLowerCase()) ? title : `${title} | ${SITE}`)
     : SITE;
@@ -112,8 +128,6 @@ const SEO = ({
   const path = typeof window !== "undefined" ? window.location.pathname : "/";
   const canonical = url || `${SITE_URL}${path}`;
   const absImage = image.startsWith("http") ? image : `${SITE_URL}${image.startsWith("/") ? "" : "/"}${image}`;
-  // Locale alternates — site ships English + French via i18n. Same URL serves both,
-  // x-default points to the canonical English path for crawlers without a language hint.
   const alternates = [
     { hreflang: "en", href: canonical },
     { hreflang: "fr", href: canonical },
@@ -125,10 +139,14 @@ const SEO = ({
       <title>{fullTitle}</title>
       <meta name="description" content={description} />
       <link rel="canonical" href={canonical} />
+      {noIndex ? (
+        <meta name="robots" content="noindex, nofollow" />
+      ) : (
+        <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+      )}
       {!noIndex && alternates.map((a) => (
         <link key={a.hreflang} rel="alternate" hrefLang={a.hreflang} href={a.href} />
       ))}
-      {noIndex && <meta name="robots" content="noindex, nofollow" />}
       <meta property="og:title" content={ogTitle} />
       <meta property="og:description" content={description} />
       <meta property="og:image" content={absImage} />

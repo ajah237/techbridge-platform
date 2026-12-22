@@ -243,7 +243,7 @@ const EventDetail = () => {
     ? ((event as any).faqs as Array<{ question?: string; answer?: string }>)
     : [];
 
-  const siteUrl = "https://techbridgehub.lovable.app";
+  const siteUrl = "https://techbridge-platform-seven.vercel.app";
   const eventNode = {
     "@type": "Event",
     name: event.title,

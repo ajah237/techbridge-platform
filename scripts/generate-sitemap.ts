@@ -7,7 +7,7 @@ import { resolve } from "node:path";
 const SUPABASE_URL =
   process.env.VITE_SUPABASE_URL || "https://rmtusfikecejennwrkxr.supabase.co";
 const SOURCE = `${SUPABASE_URL.replace(/\/$/, "")}/functions/v1/sitemap`;
-const FALLBACK_BASE = "https://techbridgehub.lovable.app";
+const FALLBACK_BASE = "https://techbridge-platform-seven.vercel.app";
 
 const STATIC_FALLBACK = [
   "/",

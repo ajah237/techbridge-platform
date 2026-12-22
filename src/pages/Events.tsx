@@ -147,7 +147,7 @@ const Events = () => {
       "@type": "CollectionPage",
       name: "TechBridge Events",
       description: "Upcoming hackathons, bootcamps, workshops and tech events.",
-      url: "https://techbridgehub.lovable.app/events",
+      url: "https://techbridge-platform-seven.vercel.app/events",
     },
     [ { name: "Home", path: "/" }, { name: "Events", path: "/events" } ],
   );

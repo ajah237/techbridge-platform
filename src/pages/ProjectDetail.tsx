@@ -102,7 +102,7 @@ const ProjectDetail = () => {
             name: project.title,
             description: project.description.slice(0, 200),
             image: project.cover_image_url || undefined,
-            url: `https://techbridgehub.lovable.app/projects/${project.id}`,
+            url: `https://techbridge-platform-seven.vercel.app/projects/${project.id}`,
           },
           [
             { name: "Home", path: "/" },

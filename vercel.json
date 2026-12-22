@@ -6,7 +6,7 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
-      "source": "/((?!assets/|sw\\.js|workbox-.*\\.js|manifest\\.webmanifest|favicon\\.ico|robots\\.txt|sitemap\\.xml|manifest\\.json|llms\\.txt|pwa-icon-.*|apple-touch-icon\\.png|hero-bg\\.webp|logo\\.png|placeholder\\.svg).*)",
+      "source": "/((?!assets/|sw\\.js|workbox-.*\\.js|manifest\\.webmanifest|favicon\\.ico|robots\\.txt|sitemap\\.xml|manifest\\.json|llms\\.txt|google.*\\.html|pwa-icon-.*|apple-touch-icon\\.png|hero-bg\\.webp|logo\\.png|placeholder\\.svg).*)",
       "destination": "/index.html"
     }
   ],

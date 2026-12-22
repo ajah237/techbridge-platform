@@ -78,7 +78,7 @@ const Contact = () => {
           {
             "@type": "LocalBusiness",
             name: "TechBridge",
-            url: "https://techbridgehub.lovable.app/contact",
+            url: "https://techbridge-platform-seven.vercel.app/contact",
             email: settings.contact_email,
             telephone: settings.contact_phone,
             address: { "@type": "PostalAddress", streetAddress: settings.office_address },

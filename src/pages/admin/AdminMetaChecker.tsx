@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Loader2, CheckCircle2, AlertTriangle, XCircle } from "lucide-react";
 
-const SITE_URL = "https://techbridgehub.lovable.app";
+const SITE_URL = "https://techbridge-platform-seven.vercel.app";
 
 type Severity = "ok" | "warn" | "fail";
 interface Finding { severity: Severity; label: string; detail?: string; }

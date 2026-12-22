@@ -80,7 +80,7 @@ const BlogPost = () => {
     );
   }
 
-  const siteUrl = "https://techbridgehub.lovable.app";
+  const siteUrl = "https://techbridge-platform-seven.vercel.app";
   const articleNode = {
     "@type": "Article",
     headline: post.title,

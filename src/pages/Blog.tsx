@@ -68,7 +68,7 @@ const Blog = () => {
       "@type": "Blog",
       name: "TechBridge Blog",
       description: "Tech articles, program updates, and stories from the TechBridge community.",
-      url: "https://techbridgehub.lovable.app/blog",
+      url: "https://techbridge-platform-seven.vercel.app/blog",
     },
     [{ name: "Home", path: "/" }, { name: "Blog", path: "/blog" }],
   );

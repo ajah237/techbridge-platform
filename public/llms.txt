@@ -1,23 +1,28 @@
-# TechBridge
+# TechBridge Cameroon
 
-> Tech NGO empowering innovators through hackathons, bootcamps, internships, mentorship, and digital skills training across 45+ countries.
+> TechBridge empowers Cameroon and Africa's next generation of tech innovators through hackathons, bootcamps, workshops, mentorship, and digital skills training — headquartered in Yaoundé, Cameroon.
 
-TechBridge runs hands-on programs, a public events calendar, a blog, mentor directory, project showcase, community forum, and a verifiable certificate system.
+- **Website:** https://techbridge-platform-seven.vercel.app
+- **Next Major Event:** TechBridge Cameroon National Innovation Hackathon 2027 — **February 6–8, 2027** at Yaoundé Conference Centre, Yaoundé, Cameroon (Free/Sponsored entry, 1–5 members, 500,000 FCFA 1st Prize)
+- **Contact:** bfozoh@gmail.com · +237 6 92 16 96 74 · Yaoundé, Cameroon
 
-## Pages
-- [Home](/): Overview of programs, impact, and featured events
-- [About](/about): Mission, vision, leadership, and impact numbers
-- [Programs](/programs): Hackathons, bootcamps, internships, workshops
-- [Events](/events): Upcoming and past events with registration
-- [Services](/services): Software, web, mobile, training, and hackathon services
-- [Mentors](/mentors): Browse mentors and request 1:1 mentorship
-- [Projects](/projects): Community project showcase
-- [Blog](/blog): Articles, case studies, and announcements
-- [Forum](/forum): Community discussions
-- [Verify Certificate](/verify): Public certificate verification
-- [Contact](/contact): Partnerships and support
+## Key Pages
+- [Home](https://techbridge-platform-seven.vercel.app/): Overview of programs, impact, and featured events
+- [Events](https://techbridge-platform-seven.vercel.app/events): Upcoming hackathons, bootcamps, and workshops with 1-click & team registration
+- [Cameroon National Innovation Hackathon 2027](https://techbridge-platform-seven.vercel.app/events/cameroon-innovation-hackathon-2026): February 6, 2027 hackathon details, tracks, prizes, and registration
+- [Full-Stack Web, Cloud & Cybersecurity Bootcamp](https://techbridge-platform-seven.vercel.app/events/fullstack-cloud-cybersecurity-bootcamp-yaounde): Intensive hands-on training in Yaoundé
+- [Youth STEM & Robotics Workshop 2027](https://techbridge-platform-seven.vercel.app/events/cameroon-youth-stem-robotics-workshop-2026): Robotics & embedded systems for students
+- [Programs](https://techbridge-platform-seven.vercel.app/programs): Hackathons, bootcamps, internships, workshops
+- [Services](https://techbridge-platform-seven.vercel.app/services): Software, web, mobile app development, consulting, corporate digital training, and hackathon organization
+- [Mentors](https://techbridge-platform-seven.vercel.app/mentors): Browse mentors and book 1-on-1 mentorship
+- [Projects](https://techbridge-platform-seven.vercel.app/projects): Community project showcase
+- [Blog](https://techbridge-platform-seven.vercel.app/blog): Articles, case studies, and announcements
+- [Forum](https://techbridge-platform-seven.vercel.app/forum): Community Q&A and teammate finder
+- [Verify Certificate](https://techbridge-platform-seven.vercel.app/verify): Public certificate verification
+- [About](https://techbridge-platform-seven.vercel.app/about): Mission, vision, leadership, and impact numbers
+- [Contact](https://techbridge-platform-seven.vercel.app/contact): Partnerships and support in Yaoundé, Cameroon
 
-## Optional
-- [Privacy Policy](/privacy)
-- [Terms of Service](/terms)
-- [Leaderboard](/leaderboard)
+## Legal & Community
+- [Privacy Policy](https://techbridge-platform-seven.vercel.app/privacy)
+- [Terms of Service](https://techbridge-platform-seven.vercel.app/terms)
+- [Leaderboard](https://techbridge-platform-seven.vercel.app/leaderboard)

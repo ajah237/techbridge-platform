@@ -98,7 +98,7 @@ const About = () => {
       title="About TechBridge — Our Mission & Team"
       description="Learn how TechBridge bridges the digital skills gap with hackathons, bootcamps, and mentorship for innovators across 45+ countries."
       jsonLd={withBreadcrumbs(
-        { "@type": "AboutPage", name: "About TechBridge", url: "https://techbridgehub.lovable.app/about" },
+        { "@type": "AboutPage", name: "About TechBridge", url: "https://techbridge-platform-seven.vercel.app/about" },
         [ { name: "Home", path: "/" }, { name: "About", path: "/about" } ],
       )}
     />
